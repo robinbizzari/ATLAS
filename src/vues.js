@@ -50,6 +50,7 @@ ${url ? `<link rel="canonical" href="${esc(url)}">` : ""}
 ${url ? `<meta property="og:url" content="${esc(url)}">` : ""}
 <meta property="og:image" content="${esc((site || "") + (image || "/og.png"))}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/atlas.css">
@@ -92,4 +93,15 @@ export function courbes(series, { format = (v) => grandNombre(v), hauteur = 190,
 ${ticks.map((t) => `<line x1="${g}" x2="${W - d}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e4ded2"/><text class="axe" x="${g - 6}" y="${Y(t) + 4}" text-anchor="end">${esc(compact(t))}</text>`).join("")}
 ${ans.map((a, i) => `<text class="axe" x="${X(a)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === ans.length - 1 ? "end" : "middle"}">${a}</text>`).join("")}
 ${lignes}</svg>`;
+}
+
+// Barres horizontales. valeurs = [[libellé, nombre], ...]
+export function barres(valeurs, { format = (v) => nombre(v, 1), couleur = "#1c3a5e" } = {}) {
+  const max = Math.max(...valeurs.map((v) => v[1])) || 1;
+  const L = 640, gauche = 210, h = 26, H = valeurs.length * h + 6;
+  const desc = valeurs.map(([l, v]) => `${l} : ${format(v)}`).join(" ; ");
+  return `<svg viewBox="0 0 ${L} ${H}" role="img" aria-label="${esc(desc)}">${valeurs.map(([l, v], i) => {
+    const w = Math.max(2, (v / max) * (L - gauche - 70)), y = i * h + 4;
+    return `<text class="axe" x="${gauche - 8}" y="${y + 15}" text-anchor="end" style="font-size:12px;fill:#474d55">${esc(l)}</text><rect x="${gauche}" y="${y + 3}" width="${w.toFixed(1)}" height="16" rx="2" fill="${couleur}"/><text class="axe" x="${gauche + w + 6}" y="${y + 15}" style="font-size:12px;fill:#1a1d21">${esc(format(v))}</text>`;
+  }).join("")}</svg>`;
 }

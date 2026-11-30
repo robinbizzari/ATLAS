@@ -11,3 +11,19 @@ run_worker_first = ["/", "/explorer", "/explorer/", "/pays/*", "/zones/*", "/com
 
 [vars]
 SITE_URL = "https://atlas.example.workers.dev"
+GEMINI_MODEL = "gemini-2.5-flash"
+VAPID_PUBLIC = ""
+
+# Base de données (l'identifiant est rempli par « Mettre en ligne Atlas »).
+[[d1_databases]]
+binding = "DB"
+database_name = "atlas"
+database_id = "A_REMPLIR"
+
+# IA de vérification (Workers AI, gratuite dans la limite quotidienne).
+[ai]
+binding = "AI"
+
+# Génération du dossier du jour : une étape toutes les 15 minutes entre 4 h et 6 h 45 UTC (5 h – 8 h à Paris en hiver).
+[triggers]
+crons = ["*/15 4-6 * * *"]

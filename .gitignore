@@ -4,3 +4,5 @@ outils/_brut/
 cle-admin.txt
 outils/.vapid-private.json
 .dev.vars
+.wrangler-local.toml
+outils/.gemini-ok

@@ -1,14 +1,32 @@
 // ATLAS — Worker Cloudflare : pages rendues côté serveur, API, administration et tâche du matin.
-import { page, html, esc } from "./vues.js";
+import { page, html } from "./vues.js";
 import { fichePays, ficheZone, comparer } from "./pays.js";
+import { pageDossier, trouverDossier, pageAujourdhui, pageArchives, pageFil } from "./dossier.js";
+import { pageRessources, pageRessource, pageGlossaire, pageAPropos, sitemap } from "./pages.js";
+import { api, pageAdmin } from "./admin.js";
+import { avancer } from "./pipeline.js";
+
+const introuvable = () => html(page({ titre: "Page introuvable", corps: `<div class="page colonne"><h1>Page introuvable</h1><p>Cette page n'existe pas ou n'est plus en ligne.</p><p><a class="btn" href="/">Retour à l'accueil</a></p></div>` }), 404);
+const ou404 = async (p) => (await p) || introuvable();
 
 const ROUTES = [
-  [/^\/$/, (c) => accueil(c)],
+  [/^\/$/, (c) => pageAujourdhui(c.env, c.url)],
+  [/^\/aujourdhui\/?$/, () => new Response(null, { status: 301, headers: { location: "/" } })],
   [/^\/explorer\/?$/, (c) => explorer(c)],
   [/^\/pays\/([A-Z]{3})\/?$/, (c, m) => fichePays(c.env, c.url, m[1], c.url.searchParams.has("fragment"))],
   [/^\/zones\/([^/]+)\/?$/, (c, m) => ficheZone(c.env, c.url, decodeURIComponent(m[1]), c.url.searchParams.has("fragment"))],
   [/^\/comparer\/?$/, (c) => comparer(c.env, c.url)],
-  [/^\/robots\.txt$/, (c) => new Response(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${c.env.SITE_URL}/sitemap.xml\n`, { headers: { "content-type": "text/plain" } })],
+  [/^\/dossiers\/?$/, (c) => pageArchives(c.env)],
+  [/^\/dossiers\/([a-z0-9-]+)\/?$/, async (c, m) => { const d = await trouverDossier(c.env, m[1]); return d ? pageDossier(c.env, c.url, d) : introuvable(); }],
+  [/^\/fils\/([a-z-]+)\/?$/, (c, m) => ou404(pageFil(c.env, c.url, m[1]))],
+  [/^\/ressources\/?$/, (c) => pageRessources(c.env, c.url)],
+  [/^\/ressources\/([a-z0-9-]+)\/?$/, (c, m) => ou404(pageRessource(c.env, m[1]))],
+  [/^\/glossaire\/?$/, (c) => pageGlossaire(c.env)],
+  [/^\/a-propos\/?$/, (c) => pageAPropos(c.env)],
+  [/^\/admin\/?$/, (c) => pageAdmin(c.request, c.env, c.url)],
+  [/^\/api\//, (c) => api(c.request, c.env, c.url, c.ctx)],
+  [/^\/sitemap\.xml$/, (c) => sitemap(c.env, c.url)],
+  [/^\/robots\.txt$/, (c) => new Response(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${c.env.SITE_URL || c.url.origin}/sitemap.xml\n`, { headers: { "content-type": "text/plain" } })],
 ];
 
 export default {
@@ -20,11 +38,16 @@ export default {
         const m = url.pathname.match(re);
         if (m) return await fn(c, m);
       }
-      return env.ASSETS.fetch(request);
+      const r = await env.ASSETS.fetch(request);
+      return r.status === 404 ? introuvable() : r;
     } catch (e) {
       console.error(e.stack || e);
-      return html(page({ titre: "Erreur", corps: `<div class="page"><h1>Une erreur est survenue</h1><p>La page n'a pas pu être affichée. Réessayez dans un instant.</p></div>` }), 500);
+      return html(page({ titre: "Erreur", corps: `<div class="page colonne"><h1>Une erreur est survenue</h1><p>La page n'a pas pu être affichée. Réessayez dans un instant.</p></div>` }), 500);
     }
+  },
+  // Tâche du matin : une étape de génération à chaque passage (voir wrangler.toml).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(avancer(env, new URL(env.SITE_URL || "https://atlas.invalid")).catch((e) => console.error("génération", e)));
   },
 };
 
@@ -57,15 +80,5 @@ function explorer({ env }) {
 <div id="bulle" class="bulle" aria-hidden="true"></div>
 <noscript><div class="page"><p>La carte demande JavaScript. Vous pouvez consulter les <a href="/comparer">données par pays</a>.</p></div></noscript>
 </div>`,
-  }));
-}
-
-function accueil({ env }) {
-  return html(page({
-    rubrique: "aujourdhui", canonical: "/", site: env.SITE_URL,
-    description: "Atlas explique le monde par les cartes : un dossier approfondi chaque jour, une carte interactive, des données sourcées.",
-    corps: `<div class="page"><span class="surtitre">Aujourd'hui</span><h1>Comprendre le monde, une carte à la fois.</h1>
-<p class="colonne">Le dossier du jour arrive bientôt. En attendant, explorez la carte du monde et les fiches pays.</p>
-<p><a class="btn btn-plein" href="/explorer">Ouvrir la carte</a> <a class="btn" href="/comparer">Comparer des pays</a></p></div>`,
   }));
 }

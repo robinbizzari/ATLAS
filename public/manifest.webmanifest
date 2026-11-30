@@ -1,0 +1,2 @@
+{ "name": "Atlas", "short_name": "Atlas", "start_url": "/", "display": "standalone", "background_color": "#f6f3ec", "theme_color": "#1c3a5e", "lang": "fr",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
