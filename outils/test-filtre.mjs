@@ -17,11 +17,10 @@ assert(extraireTexte("<nav><p>menu menu menu menu menu menu menu menu menu menu<
 assert(domaineAutorise("https://www.lemonde.fr/x") && domaineAutorise("https://geoconfluences.ens-lyon.fr/a") && !domaineAutorise("https://lemonde.fr.evil.com/"));
 console.log("filtre : OK");
 
-// Détection des pays dans l'actualité (au moins deux médias, France exclue, capitales reconnues)
-import fs from "node:fs";
-import { paysDansActu } from "../src/pipeline.js";
-const env = { ASSETS: { fetch: async (req) => new Response(fs.readFileSync(new URL("../public" + new URL(req.url).pathname, import.meta.url))) }, DB: { prepare: () => { throw new Error("pas de base"); } } };
-const art = (media, titre) => ({ media, titre, resume: "", url: "https://www.rfi.fr/x" });
-const c = await paysDansActu(env, new URL("https://atlas.test/"), [art("RFI", "Moscou et Kiev reprennent les discussions"), art("France 24", "Ukraine : nouvelles frappes"), art("Le Monde", "La France et le Niger"), art("RFI", "Paris réagit"), art("France 24", "Le Nigeria vote")]);
-assert(c.some((p) => p.iso === "UKR") && !c.some((p) => p.iso === "FRA") && !c.some((p) => p.iso === "NER") && !c.some((p) => p.iso === "NGA"), JSON.stringify(c.map((p) => p.iso)));
-console.log("pays dans l'actualité : OK");
+// Chiffre du jour : refusé s'il n'est pas dans la source
+import { chiffreVerifie } from "../src/pipeline.js";
+const S2 = [{ titre: "t", media: "RFI", url: "https://www.rfi.fr/x", texte: "La participation a atteint 79 % dimanche, un record." }];
+assert(chiffreVerifie({ valeur: "79", unite: "%", phrase: "p", source: 1, extrait: "La participation a atteint 79 %" }, S2));
+assert(!chiffreVerifie({ valeur: "81", unite: "%", phrase: "p", source: 1, extrait: "La participation a atteint 79 %" }, S2));
+assert(!chiffreVerifie({ valeur: "79", unite: "%", phrase: "p", source: 1, extrait: "La participation a atteint 79 % lundi" }, S2));
+console.log("chiffre du jour : OK");

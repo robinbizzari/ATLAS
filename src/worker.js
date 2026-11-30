@@ -5,6 +5,7 @@ import { pageDossier, trouverDossier, pageAujourdhui, pageArchives, pageFil } fr
 import { pageRessources, pageRessource, pageGlossaire, pageAPropos, sitemap } from "./pages.js";
 import { api, pageAdmin } from "./admin.js";
 import { avancer } from "./pipeline.js";
+import { pageActu, pageActus, pageConflits, pageConflit, pageElections, pageElection } from "./monde.js";
 
 const introuvable = () => html(page({ titre: "Page introuvable", corps: `<div class="page colonne"><h1>Page introuvable</h1><p>Cette page n'existe pas ou n'est plus en ligne.</p><p><a class="btn" href="/">Retour à l'accueil</a></p></div>` }), 404);
 const ou404 = async (p) => (await p) || introuvable();
@@ -19,6 +20,12 @@ const ROUTES = [
   [/^\/dossiers\/?$/, (c) => pageArchives(c.env)],
   [/^\/dossiers\/([a-z0-9-]+)\/?$/, async (c, m) => { const d = await trouverDossier(c.env, m[1]); return d ? pageDossier(c.env, c.url, d) : introuvable(); }],
   [/^\/fils\/([a-z-]+)\/?$/, (c, m) => ou404(pageFil(c.env, c.url, m[1]))],
+  [/^\/actus\/?$/, (c) => pageActus(c.env)],
+  [/^\/actus\/([a-z0-9-]+)\/?$/, (c, m) => ou404(pageActu(c.env, c.url, m[1]))],
+  [/^\/conflits\/?$/, (c) => pageConflits(c.env)],
+  [/^\/conflits\/([a-z0-9-]+)\/?$/, (c, m) => ou404(pageConflit(c.env, c.url, m[1]))],
+  [/^\/elections\/?$/, (c) => pageElections(c.env)],
+  [/^\/elections\/([a-z0-9-]+)\/?$/, (c, m) => ou404(pageElection(c.env, c.url, m[1]))],
   [/^\/ressources\/?$/, (c) => pageRessources(c.env, c.url)],
   [/^\/ressources\/([a-z0-9-]+)\/?$/, (c, m) => ou404(pageRessource(c.env, m[1]))],
   [/^\/glossaire\/?$/, (c) => pageGlossaire(c.env)],
@@ -68,6 +75,8 @@ function explorer({ env }) {
   <h2 id="titre-couches">Couche de données</h2>
   <div class="choix">
     <label><input type="radio" name="couche" value="actu" checked> <span class="pastille" aria-hidden="true"></span>Actualité</label>
+    <label><input type="radio" name="couche" value="guerres"> <span class="pictol pictol-guerre" aria-hidden="true"></span>Guerres</label>
+    <label><input type="radio" name="couche" value="elections"> <span class="pictol pictol-election" aria-hidden="true"></span>Élections</label>
     <label><input type="radio" name="couche" value=""> Aucune</label>
     <label><input type="radio" name="couche" value="pop"> Population</label>
     <label><input type="radio" name="couche" value="dens"> Densité</label>

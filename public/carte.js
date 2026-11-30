@@ -105,8 +105,15 @@
     couche = k;
     Object.keys(index).forEach(function (iso) { carte.setFeatureState({ source: "pays", id: iso }, { c: null }); });
     if (carte.getLayer("actu-pays")) carte.setLayoutProperty("actu-pays", "visibility", k === "actu" ? "visible" : "none");
-    $("#legende").classList.toggle("actu", k === "actu");
-    if (k === "actu") { $("#legende").innerHTML = '<div class="titre">Dans l\'actualité</div><div class="meta"><span class="pastille"></span> Point d\'actualité : cliquez pour voir ce qui se passe.<br>Pays teintés : cités dans un dossier ou un point pays des deux dernières semaines.</div>'; return; }
+    var modes = { actu: 1, guerres: 1, elections: 1 };
+    if (window.__actu) window.__actu.montrer(modes[k] ? k : "");
+    $("#legende").classList.toggle("actu", !!modes[k]);
+    var LEG = {
+      actu: '<div class="titre">Dans l\'actualité</div><div class="meta"><span class="pastille"></span> Actu (2 à 3 min) · <span class="pastille pastille-dossier"></span> grand dossier. Les points rétrécissent avec le temps.<br>Pays teintés : cités ces deux dernières semaines.</div>',
+      guerres: '<div class="titre">Les guerres en cours</div><div class="meta">Cliquez sur un pion pour le contexte, les acteurs et les enjeux. Fiches mises à jour chaque matin par les actus. <a href="/conflits">Toutes les guerres</a>.<br>Atlas ne représente jamais de ligne de front.</div>',
+      elections: '<div class="titre">Les élections à suivre</div><div class="meta">Dates, candidats, enjeux et sondages cités par nos sources. Pions pâles : élection passée ou reportée. <a href="/elections">Toutes les élections</a>.</div>',
+    };
+    if (modes[k]) { $("#legende").innerHTML = LEG[k]; return; }
     if (!k) { $("#legende").innerHTML = ""; return; }
     var vals = couches.valeurs[k], liste = Object.keys(vals).map(function (i) { return vals[i][1]; }).sort(function (a, b) { return a - b; });
     var seuils = [0.2, 0.4, 0.6, 0.8].map(function (q) { return liste[Math.floor(q * (liste.length - 1))]; });

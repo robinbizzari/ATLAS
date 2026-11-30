@@ -108,7 +108,7 @@
         if (window.ResizeObserver) new ResizeObserver(function () { carte.resize(); }).observe(el); // la taille finale arrive parfois après le chargement des polices
         var actu = null;
         carte.on("load", function () {
-          if (cfg.actu && window.atlasActu) window.atlasActu(carte, { avant: "t" }).then(function (d) { actu = d; });
+          if (cfg.actu && window.atlasActu) window.atlasActu(carte, { avant: "t", mode: cfg.guerres ? "guerres" : cfg.elections ? "elections" : "actu" }).then(function (d) { actu = d; });
           if (cfg.globe && !calme) { // la Terre tourne doucement jusqu'au premier geste
             var tourne = true, stop = function () { tourne = false; };
             ["mousedown", "touchstart", "wheel", "dragstart"].forEach(function (ev) { carte.on(ev, stop); });

@@ -1,5 +1,8 @@
 // Ressources, glossaire, page « Méthode et sources », sitemap.
 import { esc, page, html, etiquette } from "./vues.js";
+import { actusRecentes } from "./actu.js";
+import { CONFLITS } from "./contenu/conflits.js";
+import { ELECTIONS } from "./contenu/elections.js";
 import { RESSOURCES, RESSOURCE_PAR_SLUG } from "./contenu/ressources.js";
 import { GLOSSAIRE, GLOSSAIRE_PAR_ID, souligner } from "./contenu/glossaire.js";
 import { FILS } from "./contenu/fils.js";
@@ -13,14 +16,14 @@ export function pageRessources(env, url) {
   const cat = url.searchParams.get("categorie") || "";
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const liste = RESSOURCES.filter((r) => (!cat || r.categorie === cat) && (!q || norm(r.titre + " " + r.intro + " " + r.html.replace(/<[^>]+>/g, " ")).includes(norm(q))));
-  const corps = `<div class="page"><span class="surtitre">Ressources</span><h1>La bibliothèque</h1>
+  const corps = `<div class="page"><span class="surtitre">Comprendre</span><h1>Comprendre le monde</h1>
 <p class="colonne">Les notions de fond pour comprendre l'actualité. Chaque fiche est sourcée et reliée aux dossiers.</p>
 <form class="filtres" method="get" action="/ressources" role="search"><label class="sr" for="rq">Rechercher</label><input id="rq" type="search" name="q" value="${esc(q)}" placeholder="Rechercher une notion…">
 <label class="sr" for="rc">Catégorie</label><select id="rc" name="categorie"><option value="">Toutes les catégories</option>${CATEGORIES.map((c) => `<option${c === cat ? " selected" : ""}>${c}</option>`).join("")}</select><button class="btn">Filtrer</button></form>
 ${liste.length ? `<ul class="cartes-ressources">${liste.map((r) => `<li><a href="/ressources/${r.slug}">${etiquette(r.categorie)}<b>${esc(r.titre)}</b><span>${esc(r.intro)}</span></a></li>`).join("")}</ul>` : `<p class="discret">Aucune ressource ne correspond.</p>`}
 <h2>Territoires contestés</h2><ul class="liens">${Object.values(FICHES_ZONES).map((z) => `<li><a href="/zones/${z.id}">${esc(z.titre)}</a></li>`).join("")}</ul>
 <p><a href="/glossaire">Le glossaire</a> · <a href="/a-propos">Méthode et sources</a></p></div>`;
-  return html(page({ titre: "Ressources", rubrique: "ressources", canonical: "/ressources", site: env.SITE_URL, description: "Bibliothèque de notions de géographie, géopolitique et économie, sourcées.", corps }));
+  return html(page({ titre: "Comprendre", rubrique: "ressources", canonical: "/ressources", site: env.SITE_URL, description: "Bibliothèque de notions de géographie, géopolitique et économie, sourcées.", corps }));
 }
 
 export function pageRessource(env, slug) {
@@ -77,7 +80,9 @@ export async function sitemap(env, url) {
   const base = env.SITE_URL || url.origin;
   const index = JSON.parse(await (await env.ASSETS.fetch(new Request(new URL("/data/index-pays.json", url)))).text());
   const dossiers = await dossiersPublies(env, 1000);
-  const urls = ["/", "/explorer", "/comparer", "/ressources", "/glossaire", "/dossiers", "/a-propos",
+  const actus = await actusRecentes(env, { jours: 365, limite: 2000 });
+  const urls = ["/", "/explorer", "/comparer", "/ressources", "/glossaire", "/dossiers", "/a-propos", "/actus", "/conflits", "/elections",
+    ...CONFLITS.map((c) => `/conflits/${c.id}`), ...ELECTIONS.map((e) => `/elections/${e.id}`), ...actus.map((a) => `/actus/${a.slug}`),
     ...dossiers.map((d) => `/dossiers/${d.slug}`), ...RESSOURCES.map((r) => `/ressources/${r.slug}`), ...FILS.map((f) => `/fils/${f.id}`),
     ...Object.keys(FICHES_ZONES).map((z) => `/zones/${z}`), ...Object.entries(index).filter(([, p]) => p.type !== "Dependency" && p.type !== "Lease").map(([iso]) => `/pays/${iso}`)];
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${base}${u}</loc></url>`).join("")}</urlset>`, { headers: { "content-type": "application/xml; charset=utf-8" } });

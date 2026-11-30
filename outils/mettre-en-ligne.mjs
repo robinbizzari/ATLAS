@@ -132,6 +132,7 @@ if (!fs.existsSync(vapidFichier) || /VAPID_PUBLIC = ""/.test(lire())) {
 
 // Horaires de la tâche du matin (mis à jour à chaque version d'Atlas, sans toucher au reste du fichier)
 ecrire(/crons = \[[^\]]*\]/, 'crons = ["*/10 4-7 * * *"]');
+ecrire(/run_worker_first = \[[^\]]*\]/, 'run_worker_first = ["/", "/explorer", "/explorer/", "/pays/*", "/zones/*", "/comparer", "/comparer/", "/aujourdhui", "/dossiers/*", "/ressources", "/ressources/*", "/glossaire", "/glossaire/*", "/fils/*", "/actus", "/actus/*", "/conflits", "/conflits/*", "/elections", "/elections/*", "/a-propos", "/admin", "/admin/*", "/api/*", "/sitemap.xml", "/robots.txt"]');
 
 step(6, "Publication du site");
 let dep = await run(`${W} deploy`);

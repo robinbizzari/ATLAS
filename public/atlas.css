@@ -246,7 +246,7 @@ tr.traite { opacity: .55; }
 .pulse::after { animation-delay: 1.2s; }
 .pulse-dossier { width: 20px; height: 20px; background: #a8681a; box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 2px 8px rgba(168,104,26,.6); }
 .pulse-dossier::before, .pulse-dossier::after { background: rgba(168,104,26,.45); }
-.pulse:hover, .pulse:focus-visible { transform: scale(1.2); outline: none; }
+.pulse:hover, .pulse:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 2px 8px rgba(215,38,61,.6); }
 .pulse-legende { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; cursor: default; border-width: 1.5px; }
 @keyframes onde { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 .pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #d7263d; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px rgba(215,38,61,.18); }
@@ -336,3 +336,27 @@ tr.traite { opacity: .55; }
 }
 select, input, textarea { max-width: 100%; box-sizing: border-box; }
 @media (max-width: 760px) { table.donnees td small { display: block; } .page { overflow-wrap: anywhere; } }
+
+/* ---------- Guerres, élections, actus courtes ---------- */
+.pulse.calme::before, .pulse.calme::after { animation: none; opacity: 0; }
+.pulse.calme { opacity: .82; }
+.pastille-dossier { background: #a8681a; box-shadow: 0 0 0 3px rgba(168,104,26,.2); }
+.pion { width: 22px; height: 22px; padding: 0; border: 2px solid #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); background-repeat: no-repeat; background-position: center; background-size: 14px; }
+.pion-guerre { background-color: #7a1f1f; border-radius: 50%; }
+.pion-guerre::after { content: ""; position: absolute; inset: 3px; background: center/11px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E"); }
+.pion-election { border-radius: 6px; background-color: #6b3fa0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13h16v7H4zM8 13l3-8 6 2-2 6'/%3E%3C/svg%3E"); }
+.pion.calme { opacity: .55; }
+.pion:hover, .pion:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255,255,255,.8), 0 2px 8px rgba(0,0,0,.35); }
+.pictol { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; }
+.pictol-guerre { background: #7a1f1f; border-radius: 50%; }
+.pictol-election { background: #6b3fa0; border-radius: 3px; }
+.actus-liees { background: #fff; border: 1px solid var(--trait); border-left: 4px solid #d7263d; border-radius: var(--r); padding: 4px 18px 8px; margin: 0 0 24px; }
+.actus-liees h2::before { display: none; }
+.actus-liees h2 { font-size: 1.15rem; }
+.chiffre-actu { float: right; width: 180px; margin: 4px 0 12px 20px; background: var(--bleu); color: #fff; border-radius: 10px; padding: 14px 16px; font-size: .9rem; }
+.chiffre-actu b { display: block; font: 500 2.2rem/1 var(--titre); }
+.chiffre-actu span { display: block; margin-top: 6px; opacity: .85; font-size: .84rem; line-height: 1.4; }
+.encadre-lien { background: var(--bleu-clair); border-radius: var(--r); padding: 10px 14px; margin: 20px 0; }
+.cartes-guerres a { border-top: 3px solid #7a1f1f; }
+.actu .dossier-corps h2 { font-size: 1.25rem; margin-top: 1.4em; }
+@media (max-width: 760px) { .chiffre-actu { float: none; width: auto; margin: 0 0 16px; } }

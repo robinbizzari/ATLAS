@@ -27,6 +27,12 @@ Chaque matin entre 5 h et 8 h (heure de Paris), le Worker avance d'une étape to
 
 Les cartes des dossiers automatiques ne placent que des lieux du catalogue Natural Earth : l'IA ne fournit jamais de coordonnées. Notification sur le téléphone à la fin (depuis `/admin`, bouton « Recevoir les notifications »).
 
+## Actus, guerres, élections
+
+- Après le dossier, le circuit choisit jusqu'à 10 sujets couverts par deux médias et publie jusqu'à **8 actus courtes** (2 à 3 minutes), vérifiées de la même façon. Sur les cartes, les points rétrécissent avec l'âge : 14 jours pour une actu, 10 jours pour un grand dossier.
+- **Guerres** (`src/contenu/conflits.js`) et **élections** (`src/contenu/elections.js`) : fiches de fond datées et sourcées. Chaque actu rattachée à une guerre ou une élection s'affiche en tête de sa fiche ; une guerre ou une élection nouvelle apparaît sur la carte même sans fiche. Le statut des élections suit leur date.
+- **Chiffre du jour** : tiré du dossier ou d'une actu du jour (vérifié mot pour mot dans la source), sinon la Banque mondiale avec son année.
+
 ## Administration
 
 `/admin` : génération du jour et son journal, raisons des rejets, rapport de vérification, dépublier ou republier, signalements des lecteurs, relancer la génération.

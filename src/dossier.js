@@ -1,7 +1,7 @@
 // Rendu des dossiers (dossier de démonstration et dossiers automatiques), de la page Aujourd'hui, des archives et des fils.
 import { esc, page, html, barres, nombre, theme, etiquette, THEMES } from "./vues.js";
 import { donnee, AFFICHAGE, chiffreDuJour } from "./pays.js";
-import { actualite } from "./actu.js";
+import { actualite, chiffreRecent } from "./actu.js";
 import { ORMUZ, SOURCES as SOURCES_ORMUZ } from "./contenu/ormuz.js";
 import { souligner, GLOSSAIRE_PAR_ID } from "./contenu/glossaire.js";
 import { FILS, FIL_PAR_ID } from "./contenu/fils.js";
@@ -187,8 +187,10 @@ export async function pageAujourdhui(env, url) {
   const une = liste.find((x) => !x.demo) || liste[0];
   const d = await trouverDossier(env, une.slug);
   const autres = liste.filter((x) => x.slug !== une.slug).slice(0, 5);
-  const [act, chiffre, index] = await Promise.all([actualite(env), chiffreDuJour(env, url, parisJour()), donnee(env, url, "/data/index-pays.json")]);
-  const pointsPays = act.points.filter((p) => p.type === "pays").slice(0, 6);
+  const [act, recent, index] = await Promise.all([actualite(env), chiffreRecent(env), donnee(env, url, "/data/index-pays.json")]);
+  const chiffre = recent ? null : await chiffreDuJour(env, url, parisJour());
+  const pointsPays = act.points.filter((p) => p.type !== "dossier").slice(0, 8);
+  const T = { actu: "Actu", conflit: "Guerre", election: "Élection" };
   const t = theme(d.categorie);
   const carte = { globe: true, actu: true, centre: [(d.carte?.centre?.[0] ?? 20) + 25, 20], zoom: 1.35, paysSurlignes: [] };
   const corps = `<section class="hero">
@@ -206,27 +208,32 @@ ${etiquette(d.categorie, une.date !== parisJour() ? ` · dossier du ${dateFr(une
 </section>
 <div class="page accueil">
 <div class="grille-accueil">
-<section class="apparait"><h2>Dans l'actualité</h2>
-${pointsPays.length ? `<ul class="cartes-actu">${pointsPays.map((p) => { const i = index[p.iso] || {}; return `<li><a href="/pays/${p.iso}">${i.iso2 ? `<img src="/drapeaux/${i.iso2}.svg" alt="" width="36" height="27">` : ""}<span><b>${esc(i.nom || p.iso)}</b><span>${esc(p.titre)}</span><small>${dateFr(p.date)}</small></span></a></li>`; }).join("")}</ul>`
-  : `<p class="discret">Chaque matin, après le dossier du jour, Atlas rédige « les enjeux du moment » des pays les plus présents dans l'actualité. Ils apparaîtront ici et sur la carte.</p>`}
-<p><a class="btn" href="/explorer">Ouvrir la carte de l'actualité</a></p>
+<section class="apparait"><h2>Les actus du jour</h2>
+${pointsPays.length ? `<ul class="cartes-actu">${pointsPays.map((p) => { const i = index[p.iso] || {}; return `<li><a href="${p.url}">${i.iso2 ? `<img src="/drapeaux/${i.iso2}.svg" alt="" width="36" height="27">` : ""}<span><b>${esc(p.titre)}</b><small>${T[p.type] || "Actu"} · ${esc(i.nom || "")} · ${dateFr(p.date)}</small></span></a></li>`; }).join("")}</ul>`
+  : `<p class="discret">Chaque matin, après le grand dossier, Atlas publie jusqu'à huit actus courtes (2 à 3 minutes), sourcées et vérifiées. Elles apparaîtront ici et sur la carte.</p>`}
+<p><a class="btn" href="/explorer">La carte de l'actualité</a> <a class="btn" href="/actus">Toutes les actus</a></p>
 </section>
 <aside class="chiffre-jour apparait">
 <span class="surtitre">Le chiffre du jour</span>
-<div class="cj-pays">${chiffre.iso2 ? `<img src="/drapeaux/${chiffre.iso2}.svg" alt="" width="32" height="24">` : ""}<a href="/pays/${chiffre.iso}">${esc(chiffre.nom)}</a></div>
+${recent ? `<div class="cj-val">${esc(recent.valeur)}<small>${esc(recent.unite)}</small></div>
+<p class="cj-comp">${esc(recent.phrase)}</p>
+<p class="source">${dateFr(recent.date)} · <a href="${recent.url}">${esc(recent.titre)}</a> · source : <a href="${esc(recent.source.url)}" target="_blank" rel="noopener">${esc(recent.source.organisme)}</a></p>`
+  : `<div class="cj-pays">${chiffre.iso2 ? `<img src="/drapeaux/${chiffre.iso2}.svg" alt="" width="32" height="24">` : ""}<a href="/pays/${chiffre.iso}">${esc(chiffre.nom)}</a></div>
 <div class="cj-val">${esc(chiffre.txt)}<small>${esc(chiffre.unite)}</small></div>
-<div class="cj-lib">${esc(chiffre.lib)} (${chiffre.annee})</div>
+<div class="cj-lib">${esc(chiffre.lib)}</div>
 ${chiffre.comp ? `<p class="cj-comp">Soit <b>${esc(chiffre.comp)}</b>${chiffre.frTxt ? ` (${esc(chiffre.frTxt)})` : ""}.</p>` : ""}
-<p class="source">Source : <a href="${esc(chiffre.url)}" target="_blank" rel="noopener">${esc(chiffre.source)}</a></p>
+<p class="source">Dernière donnée annuelle publiée : ${chiffre.annee}. Source : <a href="${esc(chiffre.url)}" target="_blank" rel="noopener">${esc(chiffre.source)}</a>. Les jours où le dossier ou une actu en contient un, le chiffre du jour vient directement de l&apos;actualité.</p>`}
 </aside>
 </div>
 <section class="apparait"><h2>Les fils de suivi</h2><ul class="cartes-fils">${FILS.map((f) => `<li><a href="/fils/${f.id}"><b>${esc(f.titre)}</b><span>${esc(f.sousTitre)}</span></a></li>`).join("")}</ul></section>
 <div class="grille-accueil">
 <section class="apparait"><h2>Dossiers précédents</h2>${autres.length ? `<ul class="liens">${autres.map((x) => `<li><a href="/dossiers/${x.slug}">${esc(x.titre)}</a> <span class="discret">${dateFr(x.date)}</span></li>`).join("")}</ul>` : `<p class="discret">Les prochains dossiers quotidiens apparaîtront ici.</p>`}<p><a href="/dossiers">Toutes les archives</a></p></section>
 <section class="apparait"><h2>Explorer</h2><ul class="cartes-ressources raccourcis">
+<li><a href="/conflits">${THEMES.conflits.picto}<b>Les guerres en cours</b><span>Contexte, acteurs, enjeux, mis à jour chaque matin.</span></a></li>
+<li><a href="/elections">${THEMES.politique.picto}<b>Les élections à suivre</b><span>Dates, candidats, enjeux, sondages.</span></a></li>
 <li><a href="/explorer">${THEMES.monde.picto}<b>La carte du monde</b><span>Population, richesse, énergie, territoires contestés.</span></a></li>
 <li><a href="/comparer">${THEMES.economie.picto}<b>Comparer des pays</b><span>Jusqu'à quatre pays côte à côte.</span></a></li>
-<li><a href="/ressources">${THEMES.societe.picto}<b>Les ressources</b><span>Les notions de fond, sourcées.</span></a></li>
+<li><a href="/ressources">${THEMES.societe.picto}<b>Comprendre</b><span>Les notions de fond, sourcées.</span></a></li>
 </ul></section>
 </div></div>`;
   return html(page({ rubrique: "aujourdhui", canonical: "/", site: env.SITE_URL, description: "Atlas explique le monde par les cartes : un dossier approfondi chaque jour, une carte de l'actualité, des données sourcées.", corps,
@@ -251,7 +258,7 @@ export async function pageFil(env, url, id) {
 <div class="ou">${ou ? `<b>${esc(ou.split(" — ")[0])}</b><p>${esc(ou.split(" — ").slice(1).join(" — "))}</p><p class="discret">Repris du dossier « <a href="/dossiers/${liste[0].slug}">${esc(liste[0].titre)}</a> », où chaque fait est sourcé.</p>` : `<b>Où en est-on ?</b><p>Aucun dossier n'a encore été publié sur ce fil. Le paragraphe « Où en est-on ? » apparaîtra avec le premier dossier : Atlas n'écrit pas de point de situation sans sources.</p>`}</div>
 <h2>Frise des dossiers</h2>${liste.length ? `<ol class="chrono">${liste.map((x) => `<li><time>${dateFr(x.date)}</time><span><a href="/dossiers/${x.slug}">${esc(x.titre)}</a></span></li>`).join("")}</ol>` : `<p class="discret">Pas encore de dossier.</p>`}
 ${f.zones.length ? `<h2>Territoires contestés</h2><ul class="liens">${f.zones.map((z) => FICHES_ZONES[z]).filter(Boolean).map((z) => `<li><a href="/zones/${z.id}">${esc(z.titre)}</a></li>`).join("")}</ul>` : ""}
-${f.ressources.length ? `<h2>Ressources</h2><ul class="liens">${f.ressources.map((r) => RESSOURCE_PAR_SLUG[r]).filter(Boolean).map((r) => `<li><a href="/ressources/${r.slug}">${esc(r.titre)}</a></li>`).join("")}</ul>` : ""}
+${f.ressources.length ? `<h2>Comprendre</h2><ul class="liens">${f.ressources.map((r) => RESSOURCE_PAR_SLUG[r]).filter(Boolean).map((r) => `<li><a href="/ressources/${r.slug}">${esc(r.titre)}</a></li>`).join("")}</ul>` : ""}
 <h2>Les pays du fil</h2><ul class="liens">${f.pays.map((iso) => `<li><a href="/pays/${iso}">${esc(index?.[iso]?.nom || iso)}</a></li>`).join("")}</ul>
 <p class="discret">Règle d'Atlas : contexte, acteurs et enjeux uniquement. Jamais de ligne de front ni de carte « qui contrôle quoi ».</p>
 </div>`;

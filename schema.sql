@@ -48,3 +48,19 @@ CREATE TABLE IF NOT EXISTS points_pays (
   verification TEXT,
   statut TEXT NOT NULL DEFAULT 'publie'
 );
+-- Actus courtes du jour (plusieurs par jour), éventuellement rattachées à une guerre ou une élection suivie.
+CREATE TABLE IF NOT EXISTS actus (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  date TEXT NOT NULL,
+  iso TEXT,
+  type TEXT NOT NULL DEFAULT 'actu',
+  lien TEXT,
+  titre TEXT NOT NULL,
+  contenu TEXT NOT NULL,
+  lon REAL,
+  lat REAL,
+  verification TEXT,
+  statut TEXT NOT NULL DEFAULT 'publie'
+);
+CREATE INDEX IF NOT EXISTS actus_date ON actus (statut, date);

@@ -30,7 +30,7 @@ const ICONES = {
   comparer: '<path d="M5 20V10 M10 20V4 M15 20v-7 M20 20V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   ressources: '<path d="M5 4h10l4 4v12H5z M15 4v4h4 M8 12h8 M8 16h6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
 };
-const RUBRIQUES = [["aujourdhui", "/", "Aujourd'hui"], ["explorer", "/explorer", "Explorer"], ["comparer", "/comparer", "Comparer"], ["ressources", "/ressources", "Ressources"]];
+const RUBRIQUES = [["aujourdhui", "/", "Aujourd'hui"], ["explorer", "/explorer", "Explorer"], ["comparer", "/comparer", "Comparer"], ["ressources", "/ressources", "Comprendre"]];
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#1c3a5e" stroke-width="1.6"/><path d="M2 12h20 M12 2c4 4 4 16 0 20 M12 2c-4 4-4 16 0 20" fill="none" stroke="#1c3a5e" stroke-width="1.1"/><circle cx="15.5" cy="9" r="1.8" fill="#a8681a"/></svg>';
 
 export function page({ titre, description = "", rubrique = "", corps, plein = false, canonical = "", image = "", tete = "", site = "" }) {
