@@ -1,6 +1,7 @@
 // Rendu des dossiers (dossier de démonstration et dossiers automatiques), de la page Aujourd'hui, des archives et des fils.
-import { esc, page, html, barres, nombre } from "./vues.js";
-import { donnee, AFFICHAGE } from "./pays.js";
+import { esc, page, html, barres, nombre, theme, etiquette, THEMES } from "./vues.js";
+import { donnee, AFFICHAGE, chiffreDuJour } from "./pays.js";
+import { actualite } from "./actu.js";
 import { ORMUZ, SOURCES as SOURCES_ORMUZ } from "./contenu/ormuz.js";
 import { souligner, GLOSSAIRE_PAR_ID } from "./contenu/glossaire.js";
 import { FILS, FIL_PAR_ID } from "./contenu/fils.js";
@@ -112,7 +113,7 @@ export async function pageDossier(env, url, d) {
   const dejaVus = {};
   const corpsNiveau = async (n) => {
     const deja = new Set();
-    const blocs = d.niveaux[n];
+    const blocs = d.niveaux[n].filter((b) => b.bloc !== "carte"); // la carte ouvre le dossier, en grand
     const parties = [];
     for (const b of blocs) {
       let contenu;
@@ -136,16 +137,21 @@ export async function pageDossier(env, url, d) {
   const mention = d.manuel
     ? "Dossier de démonstration préparé par IA (Claude) et vérifié source par source le " + dateFr(d.verifie) + ". Sources consultables ci-dessous."
     : "Préparé et vérifié automatiquement par IA, sources consultables.";
-  const corps = `<article class="page dossier">
+  const index = await donnee(env, url, "/data/index-pays.json");
+  const drapeaux = (d.carte?.paysSurlignes || []).filter((i) => index?.[i]).length ? `<ul class="drapeaux">${d.carte.paysSurlignes.filter((i) => index[i]).map((i) => `<li><a href="/pays/${i}">${index[i].iso2 ? `<img src="/drapeaux/${index[i].iso2}.svg" alt="" width="24" height="18">` : ""}${esc(index[i].nom)}</a></li>`).join("")}</ul>` : "";
+  const corps = `<article class="page dossier" style="--theme:${theme(d.categorie).couleur}">
 <header class="dossier-tete colonne">
-<span class="surtitre">${esc(d.categorie || "Dossier")}${fil ? ` · <a href="/fils/${fil.id}">Fil : ${esc(fil.titre)}</a>` : ""}</span>
+<span class="surtitre-theme">${etiquette(d.categorie || "Dossier")}${fil ? ` <a class="fil-lien" href="/fils/${fil.id}">Fil : ${esc(fil.titre)}</a>` : ""}</span>
 <h1>${esc(d.titre)}</h1>
 <p class="question">${esc(d.question)}</p>
 <p class="meta-dossier">Publié le ${dateFr(d.publie)} · <span class="badge-ia">${esc(mention)}</span></p>
+</header>
+<div class="carte-tete">${blocCarte(d)}${drapeaux}</div>
+<div class="colonne">
 <p class="chapo">${esc(d.resume)}</p>
 ${d.ou ? `<div class="ou"><b>${esc(d.ou.split(" — ")[0])}</b><p>${esc(d.ou.split(" — ").slice(1).join(" — "))}</p></div>` : ""}
-<div class="niveaux" role="tablist" aria-label="Temps de lecture">${NIVEAUX.map(([n, lib]) => `<a role="tab" href="?niveau=${n}" data-n="${n}" aria-selected="${n === actif}"><b>${n} min</b><span>${lib}</span><small>≈ ${minutes(d.niveaux[n])} min de lecture</small></a>`).join("")}</div>
-</header>
+</div>
+<div class="niveaux colonne" role="tablist" aria-label="Temps de lecture">${NIVEAUX.map(([n, lib]) => `<a role="tab" href="?niveau=${n}" data-n="${n}" aria-selected="${n === actif}"><b>${n} min</b><span>${lib}</span><small>≈ ${minutes(d.niveaux[n])} min de lecture</small></a>`).join("")}</div>
 <div class="dossier-corps">${niveauxHtml.join("")}</div>
 <section class="colonne" id="sources"><h2>Sources</h2><ol class="sources">${d.sources.map((s) => `<li id="source-${s.id}"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a><br><span>${esc(s.organisme)}${s.date ? ` · ${esc(s.date)}` : ""}${s.nature ? ` · <i>${esc(s.nature)}</i>` : ""}</span></li>`).join("")}</ol></section>
 <section class="colonne">
@@ -157,7 +163,7 @@ ${ressources.length ? `<h2>Pour comprendre le fond</h2><ul class="liens">${resso
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: d.titre, datePublished: d.publie, inLanguage: "fr", description: d.resume, publisher: { "@type": "Organization", name: "Atlas" } }).replace(/</g, "\\u003c")}</script>
 </article>`;
   return html(page({ titre: d.titreCourt || d.titre, description: d.resume, rubrique: "aujourdhui", canonical: `/dossiers/${d.slug}`, site: env.SITE_URL, corps,
-    tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/dossier.js" defer></script>` }));
+    tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/actu.js" defer></script><script src="/dossier.js" defer></script>` }));
 }
 
 // ---------- Accès aux dossiers ----------
@@ -180,21 +186,51 @@ export async function pageAujourdhui(env, url) {
   const liste = await dossiersPublies(env, 10);
   const une = liste.find((x) => !x.demo) || liste[0];
   const d = await trouverDossier(env, une.slug);
-  const autres = liste.filter((x) => x.slug !== une.slug).slice(0, 6);
-  const corps = `<div class="page">
-<span class="surtitre">Aujourd'hui · ${dateFr(parisJour())}</span>
-<a class="une" href="/dossiers/${d.slug}">
-<span class="une-cat">${esc(d.categorie)}${une.date !== parisJour() ? ` · dossier du ${dateFr(une.date)}` : ""}</span>
+  const autres = liste.filter((x) => x.slug !== une.slug).slice(0, 5);
+  const [act, chiffre, index] = await Promise.all([actualite(env), chiffreDuJour(env, url, parisJour()), donnee(env, url, "/data/index-pays.json")]);
+  const pointsPays = act.points.filter((p) => p.type === "pays").slice(0, 6);
+  const t = theme(d.categorie);
+  const carte = { globe: true, actu: true, centre: [(d.carte?.centre?.[0] ?? 20) + 25, 20], zoom: 1.35, paysSurlignes: [] };
+  const corps = `<section class="hero">
+<div class="mini-carte hero-carte" data-carte="${esc(JSON.stringify(carte))}" role="img" aria-label="Globe : les points rouges signalent l'actualité du moment. Cliquez sur un point pour voir ce qui se passe."></div>
+<div class="hero-texte">
+<span class="hero-date">Aujourd'hui · ${dateFr(parisJour())}</span>
+<a class="une" href="/dossiers/${d.slug}" style="--theme:${t.couleur}">
+${etiquette(d.categorie, une.date !== parisJour() ? ` · dossier du ${dateFr(une.date)}` : "")}
 <h1>${esc(d.titre)}</h1>
 <p>${esc(d.resume)}</p>
 <span class="btn btn-plein">Lire le dossier</span>
 </a>
+<p class="hero-aide"><span class="pastille"></span> Touchez un point rouge pour voir ce qui se passe à cet endroit.</p>
+</div>
+</section>
+<div class="page accueil">
 <div class="grille-accueil">
-<section><h2>Les fils de suivi</h2><ul class="cartes-fils">${FILS.map((f) => `<li><a href="/fils/${f.id}"><b>${esc(f.titre)}</b><span>${esc(f.sousTitre)}</span></a></li>`).join("")}</ul></section>
-<section><h2>Dossiers précédents</h2>${autres.length ? `<ul class="liens">${autres.map((x) => `<li><a href="/dossiers/${x.slug}">${esc(x.titre)}</a> <span class="discret">${dateFr(x.date)}</span></li>`).join("")}</ul>` : `<p class="discret">Les prochains dossiers quotidiens apparaîtront ici.</p>`}<p><a href="/dossiers">Toutes les archives</a></p>
-<h2>Explorer</h2><p><a class="btn" href="/explorer">Carte du monde</a> <a class="btn" href="/comparer">Comparer des pays</a> <a class="btn" href="/ressources">Ressources</a></p></section>
+<section class="apparait"><h2>Dans l'actualité</h2>
+${pointsPays.length ? `<ul class="cartes-actu">${pointsPays.map((p) => { const i = index[p.iso] || {}; return `<li><a href="/pays/${p.iso}">${i.iso2 ? `<img src="/drapeaux/${i.iso2}.svg" alt="" width="36" height="27">` : ""}<span><b>${esc(i.nom || p.iso)}</b><span>${esc(p.titre)}</span><small>${dateFr(p.date)}</small></span></a></li>`; }).join("")}</ul>`
+  : `<p class="discret">Chaque matin, après le dossier du jour, Atlas rédige « les enjeux du moment » des pays les plus présents dans l'actualité. Ils apparaîtront ici et sur la carte.</p>`}
+<p><a class="btn" href="/explorer">Ouvrir la carte de l'actualité</a></p>
+</section>
+<aside class="chiffre-jour apparait">
+<span class="surtitre">Le chiffre du jour</span>
+<div class="cj-pays">${chiffre.iso2 ? `<img src="/drapeaux/${chiffre.iso2}.svg" alt="" width="32" height="24">` : ""}<a href="/pays/${chiffre.iso}">${esc(chiffre.nom)}</a></div>
+<div class="cj-val">${esc(chiffre.txt)}<small>${esc(chiffre.unite)}</small></div>
+<div class="cj-lib">${esc(chiffre.lib)} (${chiffre.annee})</div>
+${chiffre.comp ? `<p class="cj-comp">Soit <b>${esc(chiffre.comp)}</b>${chiffre.frTxt ? ` (${esc(chiffre.frTxt)})` : ""}.</p>` : ""}
+<p class="source">Source : <a href="${esc(chiffre.url)}" target="_blank" rel="noopener">${esc(chiffre.source)}</a></p>
+</aside>
+</div>
+<section class="apparait"><h2>Les fils de suivi</h2><ul class="cartes-fils">${FILS.map((f) => `<li><a href="/fils/${f.id}"><b>${esc(f.titre)}</b><span>${esc(f.sousTitre)}</span></a></li>`).join("")}</ul></section>
+<div class="grille-accueil">
+<section class="apparait"><h2>Dossiers précédents</h2>${autres.length ? `<ul class="liens">${autres.map((x) => `<li><a href="/dossiers/${x.slug}">${esc(x.titre)}</a> <span class="discret">${dateFr(x.date)}</span></li>`).join("")}</ul>` : `<p class="discret">Les prochains dossiers quotidiens apparaîtront ici.</p>`}<p><a href="/dossiers">Toutes les archives</a></p></section>
+<section class="apparait"><h2>Explorer</h2><ul class="cartes-ressources raccourcis">
+<li><a href="/explorer">${THEMES.monde.picto}<b>La carte du monde</b><span>Population, richesse, énergie, territoires contestés.</span></a></li>
+<li><a href="/comparer">${THEMES.economie.picto}<b>Comparer des pays</b><span>Jusqu'à quatre pays côte à côte.</span></a></li>
+<li><a href="/ressources">${THEMES.societe.picto}<b>Les ressources</b><span>Les notions de fond, sourcées.</span></a></li>
+</ul></section>
 </div></div>`;
-  return html(page({ rubrique: "aujourdhui", canonical: "/", site: env.SITE_URL, description: "Atlas explique le monde par les cartes : un dossier approfondi chaque jour, une carte interactive, des données sourcées.", corps }));
+  return html(page({ rubrique: "aujourdhui", canonical: "/", site: env.SITE_URL, description: "Atlas explique le monde par les cartes : un dossier approfondi chaque jour, une carte de l'actualité, des données sourcées.", corps,
+    tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/actu.js" defer></script><script src="/dossier.js" defer></script>` }));
 }
 
 export async function pageArchives(env) {

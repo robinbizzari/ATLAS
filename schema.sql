@@ -37,3 +37,14 @@ CREATE TABLE IF NOT EXISTS limites (
   nombre INTEGER NOT NULL,
   fenetre INTEGER NOT NULL
 );
+-- « Les enjeux du moment » : dernier point d'actualité vérifié par pays (remplacé au suivant).
+CREATE TABLE IF NOT EXISTS points_pays (
+  iso TEXT PRIMARY KEY,
+  date TEXT NOT NULL,
+  titre TEXT NOT NULL,
+  contenu TEXT NOT NULL,
+  lon REAL,
+  lat REAL,
+  verification TEXT,
+  statut TEXT NOT NULL DEFAULT 'publie'
+);

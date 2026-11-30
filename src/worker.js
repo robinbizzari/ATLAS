@@ -55,7 +55,7 @@ function explorer({ env }) {
   return html(page({
     titre: "Explorer la carte du monde", rubrique: "explorer", plein: true, canonical: "/explorer", site: env.SITE_URL,
     description: "Carte interactive du monde : population, densité, PIB par habitant et énergie, fiches pays sourcées et territoires contestés.",
-    tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/carte.js" defer></script>`,
+    tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/actu.js" defer></script><script src="/carte.js" defer></script>`,
     corps: `<div class="explorer">
 <div id="carte" role="region" aria-label="Carte du monde interactive. Utilisez la recherche pour ouvrir la fiche d'un pays au clavier."></div>
 <div class="outil recherche" role="search">
@@ -67,7 +67,8 @@ function explorer({ env }) {
 <section class="outil couches" aria-labelledby="titre-couches">
   <h2 id="titre-couches">Couche de données</h2>
   <div class="choix">
-    <label><input type="radio" name="couche" value="" checked> Aucune</label>
+    <label><input type="radio" name="couche" value="actu" checked> <span class="pastille" aria-hidden="true"></span>Actualité</label>
+    <label><input type="radio" name="couche" value=""> Aucune</label>
     <label><input type="radio" name="couche" value="pop"> Population</label>
     <label><input type="radio" name="couche" value="dens"> Densité</label>
     <label><input type="radio" name="couche" value="pibh"> PIB par habitant</label>

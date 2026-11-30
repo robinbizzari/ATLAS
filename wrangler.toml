@@ -24,6 +24,6 @@ database_id = "A_REMPLIR"
 [ai]
 binding = "AI"
 
-# Génération du dossier du jour : une étape toutes les 15 minutes entre 4 h et 6 h 45 UTC (5 h – 8 h à Paris en hiver).
+# Génération du dossier du jour : une étape toutes les 10 minutes entre 4 h et 7 h 50 UTC (5 h – 9 h à Paris en hiver) : dossier puis points pays.
 [triggers]
-crons = ["*/15 4-6 * * *"]
+crons = ["*/10 4-7 * * *"]

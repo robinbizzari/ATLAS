@@ -168,37 +168,40 @@ const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).
   d.oral?.problematique, ...(d.oral?.plan || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
 
 export function filtrer(d, sources) {
-  const p = [];
   if (!d || typeof d !== "object") return ["Réponse de la rédactrice illisible."];
+  const p = [];
   if (!d.titre || !d.question || !d.resume) p.push("Titre, question centrale ou résumé manquant.");
   const niv = new Set((d.sections || []).map((s) => s.niveau));
   if (!niv.has(3) || !niv.has(7)) p.push("Sections de niveau 3 et 7 obligatoires.");
   if ((d.retenir || []).length < 3) p.push("Au moins 3 idées à retenir.");
   if ((d.affirmations || []).length < 4) p.push("Trop peu d'affirmations vérifiables (au moins 4).");
-  const textes = tousTextes(d);
+  return [...new Set([...p, ...controler(tousTextes(d), d.affirmations, sources)])].slice(0, 25);
+}
+
+// Règles communes à tout texte écrit par l'IA : sources citées, extraits mot pour mot, nombres et citations rattachés, ligne éditoriale.
+export function controler(textes, affirmations, sources) {
+  const p = [];
+  affirmations = affirmations || [];
   const tout = textes.join("\n");
   if (/https?:\/\/|www\.|<[a-z/][^>]*>/i.test(tout)) p.push("Le texte contient un lien ou du HTML : interdit.");
   for (const m of tout.matchAll(/\[(\d+)\]/g)) if (+m[1] < 1 || +m[1] > sources.length) { p.push(`Référence [${m[1]}] inexistante.`); break; }
   if (/ligne(s)? de front|front (nord|sud|est|ouest)\b|(contr[ôo]le|tient|occupe)n?t? (d[ée]sormais )?(environ |pr[èe]s de )?\d+ ?(%|pour ?cent) du territoire|avanc[ée]e?s? de \d+ ?km|gains? territoriaux/i.test(tout))
     p.push("Description de ligne de front ou de contrôle territorial : interdit par la ligne éditoriale.");
-  // Chaque affirmation : source lisible et extrait présent mot pour mot.
   const sourcesN = sources.map((s) => norm(s.texte));
-  (d.affirmations || []).forEach((a, i) => {
+  affirmations.forEach((a, i) => {
     const t = sourcesN[(+a.source || 0) - 1];
     if (!t) p.push(`Affirmation ${i + 1} : source [${a.source}] inexistante.`);
     else if (!a.extrait || norm(a.extrait).length < 15 || !t.includes(norm(a.extrait))) p.push(`Affirmation ${i + 1} (« ${String(a.texte).slice(0, 80)} ») : l'extrait ne figure pas mot pour mot dans la source [${a.source}].`);
   });
-  // Chaque nombre du texte doit être rattaché à une affirmation (texte ou extrait) ou figurer dans une source citée.
-  const preuves = norm((d.affirmations || []).map((a) => a.texte + " " + a.extrait).join(" ")).replace(/\s/g, "");
+  const preuves = norm(affirmations.map((a) => a.texte + " " + a.extrait).join(" ")).replace(/\s/g, "");
   const nombres = new Set();
   for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").matchAll(/\d[\d\s.,]*\d|\d/g)) {
     const n = m[0].replace(/[\s  ]/g, "");
     if (n.length && !(n.length === 1 && /^[1-5]$/.test(n))) nombres.add(n);
   }
   for (const n of nombres) if (!preuves.includes(n)) p.push(`Le nombre « ${n} » n'est rattaché à aucune affirmation sourcée.`);
-  // Citations entre guillemets : doivent figurer dans une source.
   for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1])))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
-  return [...new Set(p)].slice(0, 25);
+  return p;
 }
 
 // ---------- Étapes ----------
@@ -248,6 +251,7 @@ const ETAPES = {
     const recents = (await env.DB.prepare("SELECT titre, fil, contenu FROM dossiers WHERE statut = 'publie' ORDER BY date DESC LIMIT 3").all()).results
       .map((r) => ({ titre: r.titre, fil: r.fil, pays: (JSON.parse(r.contenu).pays || []).join(",") }));
     g.e.articles = articles; g.e.recents = recents;
+    g.e.paysCandidats = await paysDansActu(env, url, articles);
     await sauver(env, g, "choix", `${articles.length} articles collectés auprès de ${medias.size} médias de la liste blanche.`);
   },
   async choix(env, url, g) {
@@ -323,20 +327,92 @@ const ETAPES = {
     const slug = `${g.date}-${String(d.titre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
     await env.DB.prepare("INSERT INTO dossiers (slug, date, statut, titre, fil, sensible, contenu, verification, publie_le) VALUES (?, ?, 'publie', ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(slug) DO UPDATE SET statut = 'publie', contenu = excluded.contenu, verification = excluded.verification")
       .bind(slug, g.date, String(d.titre).slice(0, 200), contenu.fil, g.e.verification.sensible ? 1 : 0, JSON.stringify(contenu), JSON.stringify(g.e.verification)).run();
-    g.e = { slug, titre: d.titre };
-    await sauver(env, g, "termine", `Publié : /dossiers/${slug}`);
-    await notifier(env, url);
+    g.e = { slug, titre: d.titre, paysCandidats: g.e.paysCandidats || [] };
+    await sauver(env, g, "pays", `Publié : /dossiers/${slug}`);
   },
   async abandon(env, url, g) {
     const titre = g.e.dossier?.titre || g.e.choix?.sujet || "Génération du " + g.date;
     const slug = `rejet-${g.date}-${Date.now().toString(36)}`;
     await env.DB.prepare("INSERT INTO dossiers (slug, date, statut, titre, fil, contenu, verification, raisons) VALUES (?, ?, 'rejete', ?, ?, ?, ?, ?)")
       .bind(slug, g.date, String(titre).slice(0, 200), g.e.choix?.fil || null, JSON.stringify(g.e.dossier || {}), JSON.stringify(g.e.verification || null), JSON.stringify(g.e.raisons || g.e.problemes || ["Raison inconnue"])).run();
-    g.e = { rejete: slug };
-    await sauver(env, g, "termine", "Dossier non publié : le dossier de la veille reste à la une.");
-    await notifier(env, url);
+    g.e = { rejete: slug, paysCandidats: g.e.paysCandidats || [] };
+    await sauver(env, g, "pays", "Dossier non publié : le dossier de la veille reste à la une.");
+  },
+  // Points pays : un pays par passage, au plus 3 réussis par jour. Un échec n'efface jamais le point précédent.
+  async pays(env, url, g) {
+    const faits = g.e.paysFaits || 0, liste = g.e.paysCandidats || [];
+    if (faits >= 3 || !liste.length) {
+      await sauver(env, g, "termine", `Points pays : ${faits} mis à jour.`);
+      await notifier(env, url);
+      return;
+    }
+    const c = liste.shift();
+    try {
+      const r = await pointPays(env, url, c);
+      if (r.ok) g.e.paysFaits = faits + 1;
+      await sauver(env, g, "pays", r.ok ? `Point pays publié : ${c.nom}.` : `Point pays ${c.nom} non publié : ${r.raison}`);
+    } catch (err) { await sauver(env, g, "pays", `Point pays ${c.nom} non publié : ${err.message}`); }
   },
 };
+
+// ---------- Points pays (« les enjeux du moment ») ----------
+const ALIAS = { CHN: ["Chine"], COD: ["RDC"], USA: ["Washington"], RUS: ["Moscou", "Kremlin"], UKR: ["Kiev", "Kyiv"], PSE: ["Gaza", "Cisjordanie"], PRK: ["Pyongyang"], GBR: ["Londres"] };
+const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export async function paysDansActu(env, url, articles) {
+  const index = await donnee(env, url, "/data/index-pays.json");
+  let recents = new Set();
+  try { recents = new Set((await env.DB.prepare("SELECT iso FROM points_pays WHERE date >= date('now', '-3 days')").all()).results.map((r) => r.iso)); } catch {}
+  const res = [];
+  for (const [iso, p] of Object.entries(index)) {
+    if (iso === "FRA" || recents.has(iso) || p.type === "Dependency") continue; // Atlas est tourné vers l'international
+    const noms = [p.nom, ...(ALIAS[iso] || []), p.capitale].filter((n) => n && n.length > 3);
+    const re = new RegExp(`(?<![\\p{L}])(${noms.map(echapper).join("|")})(?![\\p{L}])`, "u");
+    const liste = articles.filter((a) => re.test(a.titre + " " + a.resume));
+    if (new Set(liste.map((a) => a.media)).size >= 2) res.push({ iso, nom: p.nom, lx: p.lx, ly: p.ly, n: liste.length, articles: liste.slice(0, 5).map((a) => ({ media: a.media, titre: a.titre, url: a.url })) });
+  }
+  return res.sort((a, b) => b.n - a.n).slice(0, 6);
+}
+
+const promptPoint = (nom, sources) => `Tu es rédacteur d'Atlas, site de géopolitique pour lycéens et candidats à Sciences Po.
+Écris « Les enjeux du moment » pour ce pays : ${nom}.
+SOURCES — uniquement ces textes :
+${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
+
+Mêmes règles strictes que pour les dossiers : aucun fait hors des sources ; référence [n] après chaque phrase factuelle ; chaque chiffre, date et citation entre guillemets dans "affirmations" avec un extrait COPIÉ MOT POUR MOT ; distinguer faits et déclarations ; ton neutre ; pas de ligne de front ni de contrôle territorial ; pas de lien ni de HTML.
+Contenu : la situation politique et géopolitique actuelle du pays telle que décrite par les sources, les acteurs, les enjeux. Pas de remplissage : si les sources ne parlent que d'un sujet, ne traite que lui.
+JSON : {"titre":"titre court (max 80 caractères)","resume":"une phrase","paragraphes":["2 ou 3 paragraphes de 50 à 110 mots"],"lieu":"ville principale concernée si les sources la nomment, sinon \\"\\"","affirmations":[{"texte":"...","source":n,"extrait":"..."}]}`;
+
+async function pointPays(env, url, c) {
+  const lus = [];
+  for (const a of c.articles) {
+    if (lus.length >= 4) break;
+    try {
+      const r = await fetch(a.url, { headers: { "user-agent": "Mozilla/5.0 (compatible; AtlasBot/1.0)" }, redirect: "follow" });
+      if (!r.ok || !domaineAutorise(r.url || a.url)) continue;
+      const texte = extraireTexte(await r.text());
+      if (texte.length >= 1200) lus.push({ ...a, texte: texte.slice(0, 5000) });
+    } catch {}
+  }
+  if (new Set(lus.map((s) => s.media)).size < 2) return { ok: false, raison: "moins de deux médias lisibles" };
+  const d = await gemini(env, promptPoint(c.nom, lus), 0.3);
+  const textes = [d.titre, d.resume, ...(d.paragraphes || [])].filter((x) => typeof x === "string");
+  const p = controler(textes, d.affirmations, lus);
+  if (!d.titre || (d.paragraphes || []).length < 2 || (d.affirmations || []).length < 3) p.push("point incomplet");
+  if (p.length) return { ok: false, raison: p.slice(0, 3).join(" ; ") };
+  const affs = d.affirmations.map((a) => { const t = lus[a.source - 1].texte, k = norm(t).indexOf(norm(a.extrait)); return { texte: a.texte, source: a.source, contexte: k >= 0 ? t.slice(Math.max(0, k - 300), k + a.extrait.length + 300) : a.extrait }; });
+  const v = await verificatrice(env, promptVerif(textes.join("\n"), affs, lus));
+  if (!Array.isArray(v.verdicts) || v.verdicts.length < Math.min(affs.length, 3)) return { ok: false, raison: "vérification incomplète" };
+  // Un point pays touche souvent à la guerre ou aux élections : aucune réserve tolérée.
+  const pb = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => "affirmation non soutenue : " + (x.raison || "")), ...(v.problemes || []).map((x) => x.description)];
+  if (pb.length) return { ok: false, raison: "vérification : " + pb.slice(0, 2).join(" ; ") };
+  const lieux = await donnee(env, url, "/data/lieux.json");
+  const n = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const lieu = d.lieu && lieux.find((l) => n(l[0]) === n(d.lieu) && l[4] === c.iso);
+  const contenu = { titre: d.titre, resume: String(d.resume || "").replace(/\s*\[\d+\]/g, ""), paragraphes: d.paragraphes, sources: lus.map((s) => ({ nom: s.titre, organisme: s.media, url: s.url })), lieu: lieu ? lieu[0] : null };
+  await env.DB.prepare("INSERT INTO points_pays (iso, date, titre, contenu, lon, lat, verification) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(iso) DO UPDATE SET date = excluded.date, titre = excluded.titre, contenu = excluded.contenu, lon = excluded.lon, lat = excluded.lat, verification = excluded.verification")
+    .bind(c.iso, jourParis(), String(d.titre).slice(0, 120), JSON.stringify(contenu), lieu ? lieu[2] : c.lx, lieu ? lieu[3] : c.ly, JSON.stringify(v)).run();
+  return { ok: true };
+}
 
 // Carte d'un dossier automatique : uniquement des lieux du catalogue vérifié (Natural Earth). L'IA ne donne jamais de coordonnées.
 async function carteAuto(env, url, noms, pays) {

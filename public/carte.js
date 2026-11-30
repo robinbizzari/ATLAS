@@ -17,7 +17,7 @@
   var METHODE = { pop: "Effectif total.", dens: "Habitants par km² de terres émergées.", pibh: "Dollars courants : ne corrige pas les écarts de prix entre pays.",
     ener: "Énergie primaire consommée (production + importations − exportations), en kilogrammes d'équivalent pétrole par habitant." };
 
-  var carte, couches, index, lieux = [], survol = null, choisi = null, couche = "";
+  var carte, couches, index, lieux = [], survol = null, choisi = null, couche = "actu";
 
   carte = new maplibregl.Map({
     container: "carte", center: [20, 25], zoom: 1.6, minZoom: 1, maxZoom: 9, attributionControl: false, dragRotate: false, pitchWithRotate: false,
@@ -85,6 +85,7 @@
       carte.getSource("noms").setData({ type: "FeatureCollection", features: noms });
       carte.getSource("capitales").setData({ type: "FeatureCollection", features: lieux.filter(function (l) { return l[1] === "capitale"; })
         .map(function (l) { return { type: "Feature", geometry: { type: "Point", coordinates: [l[2], l[3]] }, properties: { nom: l[0] } }; }) });
+      window.atlasActu(carte, { avant: "pays-traits", clicPays: function (iso) { ouvrir(iso, true); } }).then(function (d) { window.__actu = d; appliquer(couche); });
       var depart = decodeURIComponent(location.hash.slice(1));
       if (depart) ouvrir(depart, true);
       document.documentElement.classList.add("pret");
@@ -103,6 +104,9 @@
   function appliquer(k) {
     couche = k;
     Object.keys(index).forEach(function (iso) { carte.setFeatureState({ source: "pays", id: iso }, { c: null }); });
+    if (carte.getLayer("actu-pays")) carte.setLayoutProperty("actu-pays", "visibility", k === "actu" ? "visible" : "none");
+    $("#legende").classList.toggle("actu", k === "actu");
+    if (k === "actu") { $("#legende").innerHTML = '<div class="titre">Dans l\'actualité</div><div class="meta"><span class="pastille"></span> Point d\'actualité : cliquez pour voir ce qui se passe.<br>Pays teintés : cités dans un dossier ou un point pays des deux dernières semaines.</div>'; return; }
     if (!k) { $("#legende").innerHTML = ""; return; }
     var vals = couches.valeurs[k], liste = Object.keys(vals).map(function (i) { return vals[i][1]; }).sort(function (a, b) { return a - b; });
     var seuils = [0.2, 0.4, 0.6, 0.8].map(function (q) { return liste[Math.floor(q * (liste.length - 1))]; });
@@ -136,7 +140,8 @@
     carte.getCanvas().style.cursor = f || z ? "pointer" : "";
     if (!f && !z) { bulle.style.display = "none"; return; }
     var txt = z ? "<b>" + esc(z.properties.nom) + "</b> <span>· territoire contesté</span>" : "<b>" + esc(f.properties.nom) + "</b>";
-    if (!z && couche) { var v = couches.valeurs[couche][iso]; txt += v ? " <span>· " + FORMAT[couche](v[1]) + " (" + v[0] + ")</span>" : " <span>· pas de donnée</span>"; }
+    if (!z && couche === "actu") { var a = window.__actu && window.__actu.pays[iso]; if (a) txt += " <span>· " + esc(a.titre) + "</span>"; }
+    else if (!z && couche) { var v = couches.valeurs[couche][iso]; txt += v ? " <span>· " + FORMAT[couche](v[1]) + " (" + v[0] + ")</span>" : " <span>· pas de donnée</span>"; }
     bulle.innerHTML = txt; bulle.style.display = "block"; bulle.style.left = e.point.x + "px"; bulle.style.top = e.point.y + "px";
   });
   carte.on("mouseout", function () { bulle.style.display = "none"; });
@@ -144,6 +149,7 @@
 
   // ---------- Sélection et panneau ----------
   carte.on("click", function (e) {
+    if (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest(".pulse")) return; // le point a sa propre bulle
     var z = carte.queryRenderedFeatures(e.point, { layers: ["zones-fond"] })[0];
     if (z) return ouvrirZone(z.properties.id);
     var f = carte.queryRenderedFeatures(e.point, { layers: ["pays-fond"] })[0];

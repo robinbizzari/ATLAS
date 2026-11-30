@@ -138,7 +138,7 @@ for f in countries["features"]:
     iso = WB_FIX.get(p["ADM0_A3"]) or (p["ISO_A3_EH"] if p["ISO_A3_EH"] != "-99" else p["ADM0_A3"])
     if iso in index and p["TYPE"] in ("Dependency", "Lease", "Indeterminate"): continue  # ex. Clipperton porte aussi le code FRA
     index[iso] = {"nom": p["NAME_FR"], "iso2": (p["ISO_A2_EH"] if p["ISO_A2_EH"] != "-99" else "").lower(), "continent": CONT.get(p["CONTINENT"], p["CONTINENT"]),
-                  "capitale": caps.get(p["ADM0_A3"], ""), "type": p["TYPE"], "souverain": SOUV.get(p["SOV_A3"], "") if p["SOVEREIGNT"] != p["ADMIN"] else ""}
+                  "capitale": caps.get(p["ADM0_A3"], ""), "lx": round(p["LABEL_X"], 2), "ly": round(p["LABEL_Y"], 2), "type": p["TYPE"], "souverain": SOUV.get(p["SOV_A3"], "") if p["SOVEREIGNT"] != p["ADMIN"] else ""}
 dump(index, "index-pays.json")
 
 # ---------- 4. Indicateurs Banque mondiale ----------

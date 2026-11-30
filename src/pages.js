@@ -1,5 +1,5 @@
 // Ressources, glossaire, page « Méthode et sources », sitemap.
-import { esc, page, html } from "./vues.js";
+import { esc, page, html, etiquette } from "./vues.js";
 import { RESSOURCES, RESSOURCE_PAR_SLUG } from "./contenu/ressources.js";
 import { GLOSSAIRE, GLOSSAIRE_PAR_ID, souligner } from "./contenu/glossaire.js";
 import { FILS } from "./contenu/fils.js";
@@ -17,7 +17,7 @@ export function pageRessources(env, url) {
 <p class="colonne">Les notions de fond pour comprendre l'actualité. Chaque fiche est sourcée et reliée aux dossiers.</p>
 <form class="filtres" method="get" action="/ressources" role="search"><label class="sr" for="rq">Rechercher</label><input id="rq" type="search" name="q" value="${esc(q)}" placeholder="Rechercher une notion…">
 <label class="sr" for="rc">Catégorie</label><select id="rc" name="categorie"><option value="">Toutes les catégories</option>${CATEGORIES.map((c) => `<option${c === cat ? " selected" : ""}>${c}</option>`).join("")}</select><button class="btn">Filtrer</button></form>
-${liste.length ? `<ul class="cartes-ressources">${liste.map((r) => `<li><a href="/ressources/${r.slug}"><span class="surtitre">${esc(r.categorie)} · ${esc(r.theme)}</span><b>${esc(r.titre)}</b><span>${esc(r.intro)}</span></a></li>`).join("")}</ul>` : `<p class="discret">Aucune ressource ne correspond.</p>`}
+${liste.length ? `<ul class="cartes-ressources">${liste.map((r) => `<li><a href="/ressources/${r.slug}">${etiquette(r.categorie)}<b>${esc(r.titre)}</b><span>${esc(r.intro)}</span></a></li>`).join("")}</ul>` : `<p class="discret">Aucune ressource ne correspond.</p>`}
 <h2>Territoires contestés</h2><ul class="liens">${Object.values(FICHES_ZONES).map((z) => `<li><a href="/zones/${z.id}">${esc(z.titre)}</a></li>`).join("")}</ul>
 <p><a href="/glossaire">Le glossaire</a> · <a href="/a-propos">Méthode et sources</a></p></div>`;
   return html(page({ titre: "Ressources", rubrique: "ressources", canonical: "/ressources", site: env.SITE_URL, description: "Bibliothèque de notions de géographie, géopolitique et économie, sourcées.", corps }));
@@ -29,7 +29,7 @@ export function pageRessource(env, slug) {
   const { html: texte, termes } = souligner(r.html);
   const defs = Object.fromEntries([...termes].map((id) => { const g = GLOSSAIRE_PAR_ID[id]; return [id, { m: g.mot, d: g.def, s: g.source[0], u: g.source[1] }]; }));
   const corps = `<article class="page"><div class="colonne">
-<span class="surtitre">${esc(r.categorie)} · ${esc(r.theme)}</span><h1>${esc(r.titre)}</h1><p class="chapo">${esc(r.intro)}</p>
+${etiquette(r.categorie)}<h1>${esc(r.titre)}</h1><p class="chapo">${esc(r.intro)}</p>
 <figure class="carte-dossier"><div class="mini-carte" data-carte="${esc(JSON.stringify(r.carte))}" role="img" aria-label="${esc(r.carte.legende)}"></div><figcaption>${esc(r.carte.legende)}. <a href="/explorer">Ouvrir la carte complète</a></figcaption></figure>
 ${texte}
 <h2>Sources</h2><ul class="liens">${r.sources.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a> — ${esc(s.o)}</li>`).join("")}</ul>

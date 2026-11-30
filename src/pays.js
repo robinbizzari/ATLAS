@@ -1,6 +1,7 @@
 // Fiches pays, fiches de zones contestées et comparateur. Les données viennent des fichiers statiques de public/data.
 import { esc, page, html, grandNombreParts, nombre, courbes, PALETTE } from "./vues.js";
 import { FICHES_ZONES } from "./contenu/zones.js";
+import { blocEnjeux } from "./actu.js";
 
 const cache = {};
 export async function donnee(env, url, chemin) {
@@ -52,6 +53,8 @@ export async function fichePays(env, url, iso, fragment) {
 <p class="fiche-id">${esc(id)}</p>
 ${SANS_DONNEES[iso] ? `<p class="alerte">${esc(SANS_DONNEES[iso])}</p>` : ""}
 ${p.type === "Disputed" || p.type === "Indeterminate" ? `<p class="alerte">Statut international débattu : voir la zone hachurée sur la carte pour les positions de chaque partie.</p>` : ""}
+${await blocEnjeux(env, iso, p.nom)}
+${fragment ? "" : `<figure class="carte-dossier"><div class="mini-carte mini-carte-pays" data-carte="${esc(JSON.stringify({ focus: iso, paysSurlignes: [iso], actu: true }))}" role="img" aria-label="Carte : ${esc(p.nom)} et ses voisins"></div></figure>`}
 <h3>Chiffres clés</h3>
 <div class="chiffres">${ORDRE.map((k) => chiffre(meta[k], k, s[k])).join("")}</div>
 <p class="source">Dernière année disponible pour chaque indicateur. PIB en dollars courants : il ne corrige pas les écarts de prix entre pays. Données récupérées le ${esc(meta.pop.recupere_le.split("-").reverse().join("/"))}.</p>
@@ -68,7 +71,7 @@ ${fragment ? `<p style="margin-top:18px"><a class="btn" href="/pays/${iso}">Ouvr
 </article>`;
   if (fragment) return html(corps);
   return html(page({ titre: `${p.nom} : chiffres clés et évolution`, description: `${p.nom} en chiffres : population, superficie, PIB, espérance de vie, énergie. Données sourcées de la Banque mondiale, avec leur année.`,
-    rubrique: "explorer", canonical: `/pays/${iso}`, site: env.SITE_URL, corps: `<div class="page"><div class="colonne"><p><a href="/explorer#${iso}">← Voir sur la carte</a></p>${corps}</div></div>` }));
+    rubrique: "explorer", canonical: `/pays/${iso}`, site: env.SITE_URL, tete: `<link rel="stylesheet" href="/vendor/maplibre-gl.css"><script src="/vendor/maplibre-gl.js" defer></script><script src="/dossier.js" defer></script>`, corps: `<div class="page"><div class="colonne"><p><a href="/explorer#${iso}">← Voir sur la carte</a></p>${corps}</div></div>` }));
 }
 
 export async function ficheZone(env, url, id, fragment) {
@@ -130,4 +133,22 @@ ${resultat || (choisis.length === 1 ? `<p class="discret">Ajoutez au moins un de
 </div>`;
   const noms = choisis.map((i) => index[i].nom).join(", ");
   return html(page({ titre: choisis.length >= 2 ? `Comparer : ${noms}` : "Comparer des pays", description: "Comparez population, PIB, espérance de vie et énergie de 2 à 4 pays, avec les sources et les années.", rubrique: "comparer", canonical: "/comparer", site: env.SITE_URL, corps }));
+}
+
+// Chiffre du jour : une valeur extrême de la Banque mondiale, comparée à la France. Change chaque jour, toujours sourcée.
+export async function chiffreDuJour(env, url, jour) {
+  const couches = await donnee(env, url, "/data/couches.json");
+  const index = await donnee(env, url, "/data/index-pays.json");
+  const meta = await donnee(env, url, "/data/indicateurs.json");
+  const n = [...jour].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const cles = ["dens", "pibh", "ener", "pop"].filter((k) => couches.valeurs[k]);
+  const k = cles[n % cles.length];
+  const liste = Object.entries(couches.valeurs[k]).filter(([iso]) => index[iso] && !["Dependency", "Lease", "Indeterminate"].includes(index[iso].type) && iso !== "FRA").sort((a, b) => b[1][1] - a[1][1]);
+  const extremes = [...liste.slice(0, 12), ...(k === "pop" ? [] : liste.slice(-12))];
+  const [iso, [annee, v]] = extremes[(n >>> 3) % extremes.length];
+  const fr = couches.valeurs[k].FRA;
+  const ratio = fr && fr[1] ? v / fr[1] : null;
+  const comp = !ratio ? "" : ratio >= 1.5 ? `${nombre(ratio, ratio < 10 ? 1 : 0)} fois la France` : ratio <= 0.67 ? `${nombre(1 / ratio, 1 / ratio < 10 ? 1 : 0)} fois moins que la France` : "proche de la France";
+  const [txt, unite] = AFFICHAGE[k](v);
+  return { iso, nom: index[iso].nom, iso2: index[iso].iso2, lib: meta[k].nom, txt, unite, annee, comp, frTxt: fr ? AFFICHAGE[k](fr[1]).join(" ") : "", source: meta[k].organisme, url: meta[k].url };
 }

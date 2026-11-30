@@ -105,3 +105,23 @@ export function barres(valeurs, { format = (v) => nombre(v, 1), couleur = "#1c3a
     return `<text class="axe" x="${gauche - 8}" y="${y + 15}" text-anchor="end" style="font-size:12px;fill:#474d55">${esc(l)}</text><rect x="${gauche}" y="${y + 3}" width="${w.toFixed(1)}" height="16" rx="2" fill="${couleur}"/><text class="axe" x="${gauche + w + 6}" y="${y + 15}" style="font-size:12px;fill:#1a1d21">${esc(format(v))}</text>`;
   }).join("")}</svg>`;
 }
+
+// ---------- Thèmes : une couleur et un picto par grande catégorie ----------
+const P = (d) => `<svg class="picto" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const THEMES = {
+  energie: { nom: "Énergie", couleur: "#a8681a", picto: P('<path d="M12 3s5 5.5 5 10a5 5 0 0 1-10 0c0-4.5 5-10 5-10z"/><path d="M12 17a2 2 0 0 1-2-2c0-1.5 2-3.5 2-3.5s2 2 2 3.5a2 2 0 0 1-2 2z"/>') },
+  conflits: { nom: "Conflits et sécurité", couleur: "#9b2c2c", picto: P('<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>') },
+  politique: { nom: "Politique et élections", couleur: "#6b3fa0", picto: P('<path d="M4 20h16M6 20V10M18 20V10M12 20V10M3 10l9-6 9 6z"/>') },
+  environnement: { nom: "Environnement", couleur: "#2f7d4f", picto: P('<path d="M5 19c0-8 6-13 15-14-1 9-6 15-14 15"/><path d="M5 19 13 11"/>') },
+  economie: { nom: "Économie et commerce", couleur: "#1f6f8b", picto: P('<path d="M3 17h18l-2 4H5zM6 17V9h12v8M9 9V5h6v4"/>') },
+  societe: { nom: "Sociétés et populations", couleur: "#b04a7a", picto: P('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.5 1-4.5 3-5 2 .5 3 2.5 3 5"/>') },
+  monde: { nom: "Monde", couleur: "#1c3a5e", picto: P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>') },
+};
+export function theme(categorie) {
+  const c = String(categorie || "").toLowerCase();
+  const k = /énerg|energ|pétrol|gaz|nucléaire/.test(c) ? "energie" : /conflit|guerre|défense|sécurit|terror|militaire/.test(c) ? "conflits"
+    : /élect|politi|gouvern|diplomat|institution/.test(c) ? "politique" : /environ|climat|eau|biodiv|catastrophe/.test(c) ? "environnement"
+    : /économ|commerce|finance|industr|maritime|transport/.test(c) ? "economie" : /démogr|migra|société|santé|population/.test(c) ? "societe" : "monde";
+  return { cle: k, ...THEMES[k] };
+}
+export const etiquette = (categorie, extra = "") => { const t = theme(categorie); return `<span class="theme" style="--theme:${t.couleur}">${t.picto}${esc(categorie || t.nom)}${extra}</span>`; };

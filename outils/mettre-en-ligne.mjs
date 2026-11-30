@@ -130,6 +130,9 @@ if (!fs.existsSync(vapidFichier) || /VAPID_PUBLIC = ""/.test(lire())) {
   ok("Clés de notification créées");
 }
 
+// Horaires de la tâche du matin (mis à jour à chaque version d'Atlas, sans toucher au reste du fichier)
+ecrire(/crons = \[[^\]]*\]/, 'crons = ["*/10 4-7 * * *"]');
+
 step(6, "Publication du site");
 let dep = await run(`${W} deploy`);
 if (dep.code !== 0) fail("La publication a échoué. Si Cloudflare demande de créer un sous-domaine workers.dev, fais-le dans le tableau de bord (Workers & Pages), puis relance.");
