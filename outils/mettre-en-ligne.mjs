@@ -133,7 +133,8 @@ if (!fs.existsSync(vapidFichier) || /VAPID_PUBLIC = ""/.test(lire())) {
 step(6, "Publication du site");
 let dep = await run(`${W} deploy`);
 if (dep.code !== 0) fail("La publication a échoué. Si Cloudflare demande de créer un sous-domaine workers.dev, fais-le dans le tableau de bord (Workers & Pages), puis relance.");
-const url = (dep.out.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i) || [])[0];
+// La vraie adresse est la dernière affichée (la première est souvent SITE_URL dans la liste des réglages).
+const url = (dep.out.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/gi) || []).filter((u) => !/example/.test(u)).pop();
 if (url && !lire().includes(`SITE_URL = "${url}"`)) { // adresse réelle pour le référencement et les notifications
   ecrire(/SITE_URL = "[^"]*"/, `SITE_URL = "${url}"`);
   dep = await run(`${W} deploy`, { quiet: true });
