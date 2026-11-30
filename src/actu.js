@@ -68,7 +68,14 @@ export async function blocEnjeux(env, iso, nom) {
     ...dossiers.map((d) => `<li><a href="/dossiers/${d.slug}">Dossier : ${esc(d.titre)}</a> <span class="discret">${dateFr(d.date)}</span></li>`),
   ];
   const suite = liens.length ? `<p class="enjeux-lib">Pour aller plus loin</p><ul class="liens">${liens.join("")}</ul>` : "";
-  if (!actus.length) return `<section class="enjeux enjeux-vide"><h3>Les enjeux du moment</h3><p class="discret">Pas d'actu récente sur ${esc(nom)}. Atlas en publie dès que le pays fait l'actualité dans plusieurs médias.</p>${suite}</section>`;
+  if (!actus.length) {
+    // Pas d'actu du jour : on montre la guerre ou l'élection suivie (fiche de fond datée et sourcée), s'il y en a une.
+    const fond = [...elections.map((e) => ({ lib: `Élection · ${statutElection(e, parisJour()).lib} · ${e.dateTexte}`, titre: e.titre, resume: e.resume, url: `/elections/${e.id}`, bouton: "Candidats, enjeux, sondages" })),
+      ...conflits.map((c) => ({ lib: `Guerre · ${c.statut}`, titre: c.titre, resume: c.resume, url: `/conflits/${c.id}`, bouton: "Contexte, acteurs, enjeux" }))];
+    if (fond.length) return `<section class="enjeux"><h3><span class="pastille" aria-hidden="true"></span>Les enjeux du moment</h3>${fond.map((f) => `<p class="enjeux-lib">${esc(f.lib)}</p><p class="enjeux-titre"><a href="${f.url}">${esc(f.titre)}</a></p><p>${esc(f.resume)}</p><p><a class="btn" href="${f.url}">${esc(f.bouton)}</a></p>`).join("")}
+${dossiers.length ? `<p class="enjeux-lib">Dans les dossiers d'Atlas</p><ul class="liens">${dossiers.map((d) => `<li><a href="/dossiers/${d.slug}">${esc(d.titre)}</a></li>`).join("")}</ul>` : ""}</section>`;
+    return `<section class="enjeux enjeux-vide"><h3>Les enjeux du moment</h3><p class="discret">Pas d'actu récente sur ${esc(nom)}. Atlas en publie dès que le pays fait l'actualité dans plusieurs médias.</p>${suite}</section>`;
+  }
   const [a, ...autres] = actus;
   const c = JSON.parse(a.contenu);
   return `<section class="enjeux"><h3><span class="pastille" aria-hidden="true"></span>Les enjeux du moment <span class="discret">· ${dateFr(a.date)}</span></h3>

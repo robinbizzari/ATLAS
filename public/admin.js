@@ -6,19 +6,21 @@
     b.disabled = true;
     post("/api/admin/" + b.dataset.action, { id: b.dataset.id, statut: b.dataset.statut }).then(function () { location.reload(); });
   });
-  var rel = document.getElementById("relancer");
-  if (rel) rel.addEventListener("click", function () {
-    if (!confirm("Relancer la génération du dossier du jour ? Cela prend quelques minutes.")) return;
-    rel.disabled = true;
+  var rel = document.getElementById("relancer"), cont = document.getElementById("continuer");
+  function lancer(depuisZero) {
+    if (depuisZero && !confirm("Tout recommencer la génération du jour ? Cela prend plusieurs minutes.")) return;
+    rel.disabled = cont.disabled = true;
     var etape = document.getElementById("etape"), journal = document.getElementById("journal");
-    post("/api/admin/relancer").then(function boucle() {
+    (depuisZero ? post("/api/admin/relancer") : Promise.resolve()).then(function boucle() {
       return post("/api/admin/avancer").then(function (g) {
         etape.textContent = g.etape; journal.textContent = g.journal;
         if (g.etape !== "termine") return new Promise(function (ok) { setTimeout(ok, 1500); }).then(boucle);
-        rel.disabled = false;
+        rel.disabled = cont.disabled = false;
       });
-    }).catch(function (err) { journal.textContent += "\nErreur : " + err.message; rel.disabled = false; });
-  });
+    }).catch(function (err) { journal.textContent += "\nErreur : " + err.message + " (la page peut être relancée)"; rel.disabled = cont.disabled = false; });
+  }
+  if (rel) rel.addEventListener("click", function () { lancer(true); });
+  if (cont) cont.addEventListener("click", function () { lancer(false); });
   var etat = document.getElementById("etat-push");
   var push = document.getElementById("push");
   if (push) push.addEventListener("click", function () {

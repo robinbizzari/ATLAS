@@ -45,8 +45,8 @@ async function lireFlux(f) {
   try {
     const r = await fetch(f.url, { headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)" }, cf: { cacheTtl: 600 } });
     if (!r.ok) return [];
-    const xml = (await r.text()).slice(0, 400000);
-    return (xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).slice(0, 40).map((it) => ({
+    const xml = (await r.text()).slice(0, 120000); // ponytail: limite de calcul de l'offre gratuite (10 ms) : on ne lit que le début du flux
+    return (xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).slice(0, 25).map((it) => ({
       media: f.media, titre: balise(it, "title").slice(0, 250), url: balise(it, "link").slice(0, 400),
       resume: balise(it, "description").slice(0, 400), date: Date.parse(balise(it, "pubDate")) || 0,
     })).filter((a) => a.titre && domaineAutorise(a.url));
@@ -55,7 +55,7 @@ async function lireFlux(f) {
 
 // Texte d'un article : paragraphes de l'article, sans menus ni encarts.
 export function extraireTexte(page) {
-  const zone = (page.match(/<article[\s\S]*?<\/article>/i) || [page])[0].slice(0, 500000);
+  const zone = (page.match(/<article[\s\S]*?<\/article>/i) || [page])[0].slice(0, 200000);
   const paras = (zone.match(/<p[\s>][\s\S]*?<\/p>/gi) || []).map(sansBalises)
     .filter((p) => p.length > 50 && !/abonn|newsletter|inscrivez|cookies|publicité|lire aussi|offre spéciale/i.test(p));
   return [...new Set(paras)].join("\n").slice(0, 7000);
@@ -231,14 +231,23 @@ export async function demarrer(env, date = jourParis(), force = false) {
 export async function avancer(env, url, date = jourParis()) {
   let g = await etat(env, date);
   if (!g) g = await demarrer(env, date);
-  if (["termine"].includes(g.etape)) return g;
+  if (g.etape === "termine") return g;
+  if ((g.e.essais || 0) >= 3) { // trois tentatives sans réponse (calcul coupé, délai dépassé) : on passe à la suite
+    const coupe = `Étape « ${g.etape} » en échec trois fois (erreurs ci-dessus, ou calcul coupé par Cloudflare) : on passe à la suite.`;
+    g.e.essais = 0;
+    if (g.etape === "actus") { g.e.sujetsActu = (g.e.sujetsActu || []).slice(2); await sauver(env, g, "actus", coupe + " Sujets suivants."); return g; }
+    if (["sujets", "abandon", "publication"].includes(g.etape)) { await sauver(env, g, "termine", coupe); return g; }
+    g.e.raisons = [coupe];
+    await sauver(env, g, "abandon", coupe);
+    return g;
+  }
+  g.e.essais = (g.e.essais || 0) + 1;
+  await env.DB.prepare("UPDATE generation SET etat = ? WHERE date = ?").bind(JSON.stringify(g.e), date).run();
   try {
     await ETAPES[g.etape](env, url, g);
-    g.e.essais = 0;
+    if (g.etape !== "termine") { g.e.essais = 0; await env.DB.prepare("UPDATE generation SET etat = ? WHERE date = ?").bind(JSON.stringify(g.e), date).run(); }
   } catch (err) {
-    g.e.essais = (g.e.essais || 0) + 1;
-    if (g.e.essais >= 3) { g.e.raisons = [`Étape « ${g.etape} » en échec trois fois : ${err.message}`]; await sauver(env, g, "abandon", `Échec définitif à l'étape ${g.etape} : ${err.message}`); await ETAPES.abandon(env, url, g); }
-    else await sauver(env, g, g.etape, `Erreur à l'étape ${g.etape} (essai ${g.e.essais}/3) : ${err.message}`);
+    await sauver(env, g, g.etape, `Erreur à l'étape ${g.etape} (essai ${g.e.essais}/3) : ${err.message}`);
   }
   return g;
 }
