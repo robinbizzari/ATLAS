@@ -98,4 +98,70 @@ export const NOTIONS = [
     sources: [lien("Puissance", "https://geoconfluences.ens-lyon.fr/glossaire/puissance", GC), lien("Soft power (puissance douce)", "https://geoconfluences.ens-lyon.fr/glossaire/soft-power", GC), lien("Sport power", "https://geoconfluences.ens-lyon.fr/glossaire/sport-power", GC), lien("Cinéma et production audiovisuelle : la France dans la mondialisation culturelle", "https://geoconfluences.ens-lyon.fr/informations-scientifiques/dossiers-thematiques/geographie-du-politique/articles/cinema-france-mondialisation", GC), lien("Géopolitique du blé : une céréale dans la mondialisation", "https://geoconfluences.ens-lyon.fr/informations-scientifiques/dossiers-thematiques/geographie-critique-des-ressources/articles/geopolitique-du-ble", GC)],
     liees: ["les-brics", "le-conseil-de-securite"], dossiers: [],
   },
+  {
+    slug: "l-onu", titre: "L'ONU : à quoi servent les Nations unies ?", categorie: "Institutions internationales",
+    intro: "Fondée en 1945 par 51 États, l'Organisation des Nations unies en compte aujourd'hui 193. Elle est d'abord un forum où tous les pays du monde peuvent se parler, et un ensemble d'agences bien plus large que le seul Conseil de sécurité.",
+    html: `
+<h2>Une organisation née de la guerre</h2>
+<p>La Charte des Nations unies a été élaborée progressivement de 1941 à 1945, pendant que se poursuivait la guerre contre les puissances de l'Axe. Au printemps 1945, les représentants de 50 pays se réunissent à San Francisco pour l'adopter ; elle est signée le 25 juin 1945. Elle succède à la Société des Nations (SDN), qui n'avait pas empêché la Seconde Guerre mondiale. Son premier objectif est le maintien de la paix et de la sécurité internationales.</p>
+<h2>Six organes principaux</h2>
+<p>Les organes principaux, établis dès 1945, sont l'Assemblée générale, le Conseil de sécurité, le Conseil économique et social (ECOSOC), le Conseil de tutelle, la Cour internationale de Justice et le Secrétariat. Le siège est à New York.</p>
+<p><b>L'Assemblée générale</b> réunit les 193 États membres (51 à l'origine), et chacun y dispose d'une voix, quelle que soit sa taille. C'est là que s'élaborent les politiques des Nations unies ; elle siège en session ordinaire de septembre à décembre et vote le budget. Ses résolutions sont des recommandations : elles n'obligent pas les États. <b>Le Conseil de sécurité</b>, lui, compte cinq membres permanents dotés d'un droit de veto et dix membres élus pour deux ans ; c'est le seul organe dont les décisions s'imposent.</p>
+<h2>Le Secrétaire général</h2>
+<p>Chef de l'administration, le Secrétaire général est nommé par l'Assemblée générale, sur recommandation du Conseil de sécurité, pour un mandat renouvelable de cinq ans. Neuf personnes ont occupé le poste. Le Portugais António Guterres l'exerce depuis le 1er janvier 2017 et a été reconduit en 2021. La recommandation du Conseil signifie qu'aucun candidat ne peut passer contre l'avis d'un membre permanent.</p>
+<h2>Bien plus qu'un Conseil bloqué</h2>
+<p>Le « système des Nations unies » regroupe aussi de nombreux programmes, fonds et institutions spécialisées (alimentation, santé, réfugiés, développement…), chacun avec sa direction, son budget et ses États membres. La Banque mondiale et le FMI en font partie, avec un fonctionnement propre.</p>
+<div class="encadre"><b>Pour l'oral</b><p>Face à « L'ONU sert-elle encore à quelque chose ? », distinguez trois ONU : le forum universel (l'Assemblée générale, où tous les États parlent d'égal à égal), le Conseil de sécurité (efficace seulement quand les cinq permanents s'entendent) et les agences, qui agissent au quotidien sur le terrain.</p></div>`,
+    sources: [lien("À propos de l'ONU", "https://www.un.org/fr/about-un/", "Nations unies"), lien("Quelle est la fonction de l'ONU ?", "https://www.vie-publique.fr/fiches/38163-quelle-est-la-fonction-de-lonu", VP), lien("Quels sont les organes principaux de l'ONU ?", "https://www.vie-publique.fr/fiches/38164-quels-sont-les-organes-principaux-de-lonu", VP), lien("Fonctionnement de l'Assemblée générale", "https://www.un.org/fr/ga/index.shtml", "Nations unies")],
+    liees: ["le-conseil-de-securite", "le-fmi-et-la-banque-mondiale"], dossiers: [],
+  },
+  {
+    slug: "le-g7-et-le-g20", titre: "G7 et G20 : les clubs des grandes économies", categorie: "Institutions internationales",
+    intro: "Ni traité, ni siège, ni secrétariat permanent : le G7 et le G20 sont des forums informels où les dirigeants des grandes économies se parlent chaque année. Leurs déclarations n'obligent personne, mais elles orientent l'agenda mondial.",
+    html: `
+<h2>Le G7, né des crises des années 1970</h2>
+<p>Après la fin du système monétaire de Bretton Woods (1971) et le premier choc pétrolier (1973), un premier sommet se tient à Rambouillet en 1975. Il réunit six États : les États-Unis, la France, l'Italie, le Japon, la République fédérale d'Allemagne et le Royaume-Uni. Le Canada les rejoint l'année suivante : le « Groupe des 7 » est né. L'Union européenne est associée à ses travaux depuis 1977.</p>
+<h2>Du G8 au retour du G7</h2>
+<p>En 1998, la Russie est intégrée : on parle alors de G8. Elle en est exclue en 2014, après l'annexion de la Crimée. Le G7 est redevenu un club de démocraties occidentales riches, qui traite de plus en plus de questions politiques et de sécurité.</p>
+<h2>Le G20, pour représenter les émergents</h2>
+<p>Le G20 apparaît en 1999, sur fond de crise financière en Asie, d'abord comme une réunion des ministres des Finances et des gouverneurs de banques centrales, créée en marge d'une réunion du G7. Il réunit le G7, l'Union européenne et des économies émergentes comme la Chine, l'Inde, le Brésil, l'Arabie saoudite ou l'Afrique du Sud. L'Union africaine en est devenue membre à part entière en 2023. En 2025, l'Afrique du Sud a été le premier pays africain à le présider ; en 2026, ce sont les États-Unis, pour la troisième fois.</p>
+<h2>Que valent leurs décisions ?</h2>
+<p>À l'issue des sommets, les participants publient des déclarations communes sans obligation juridique. Leur force tient au format restreint, qui permet aux dirigeants de se parler directement, et au poids économique des pays réunis, qui peuvent ensuite traduire leurs engagements dans d'autres enceintes (FMI, OCDE…).</p>
+<div class="encadre"><b>À retenir</b><p>Le G7 est un club homogène d'économies occidentales ; le G20 reflète un monde devenu multipolaire. Les BRICS sont un autre club, sans les Occidentaux. Comparer ces trois formats est une bonne entrée pour parler de la « gouvernance mondiale ».</p></div>`,
+    sources: [lien("G7, G8, G20… à quoi servent les sommets et les forums économiques mondiaux ?", "https://www.vie-publique.fr/fiches/38318-g7-g8-g20-les-forums-economiques-mondiaux", VP), lien("Vidéo : G7, G20, les sommets économiques mondiaux", "https://www.vie-publique.fr/video/280362-video-g7-g20-les-sommets-economiques-mondiaux", VP), lien("Les grands forums de discussion internationaux : le G7 et le G20", "https://www.banque-france.fr/page-sommaire/relations-internationales", "Banque de France"), lien("L'action de la France au sein du G20", "https://www.diplomatie.gouv.fr/fr/le-ministere-en-action/contribuer-a-une-mondialisation-durable-et-equilibree/sommets-et-enjeux-globaux/l-action-de-la-france-au-sein-du-g20", "Ministère de l'Europe et des Affaires étrangères")],
+    liees: ["les-brics", "la-mondialisation"], dossiers: [],
+  },
+  {
+    slug: "le-fmi-et-la-banque-mondiale", titre: "Le FMI et la Banque mondiale", categorie: "Institutions internationales",
+    intro: "Créés ensemble à Bretton Woods en 1944, le Fonds monétaire international et la Banque mondiale ont des missions complémentaires : la stabilité financière pour l'un, le développement pour l'autre. Leurs conditions d'aide restent très contestées.",
+    html: `
+<h2>Deux jumeaux de Bretton Woods</h2>
+<p>Les deux institutions naissent lors de la conférence de Bretton Woods, en 1944. La Banque mondiale doit financer la reconstruction des pays dévastés par la Seconde Guerre mondiale. Le FMI doit garantir la stabilité des taux de change entre les monnaies. Toutes deux sont des institutions spécialisées des Nations unies.</p>
+<h2>Le FMI, pompier des crises</h2>
+<p>En 1971, les États-Unis mettent fin à la convertibilité du dollar en or : c'est la fin des changes fixes, et la mission initiale du FMI devient caduque. Il se reconvertit dans la surveillance des équilibres économiques et dans l'aide aux pays en crise. Pendant la crise de la dette des années 1980, il élabore avec la Banque mondiale des « programmes d'ajustement structurel » pour les pays en difficulté.</p>
+<p>Ses aides sont conditionnées à des réformes (réduction des dépenses publiques, privatisations…). Des économistes comme Joseph Stiglitz l'accusent d'imposer des politiques qui aggravent les crises sociales.</p>
+<h2>La Banque mondiale, du béton au développement</h2>
+<p>Avec le redressement de l'Europe et la décolonisation, la Banque mondiale se tourne vers les pays pauvres. En 1960 est créée l'Association internationale de développement (AID), chargée d'aider les pays les plus pauvres, en particulier ceux récemment décolonisés. La Banque emprunte sur les marchés financiers pour prêter aux États ; on la qualifie aussi de « banque de savoir », pour ses études et ses données.</p>
+<h2>Qui décide ?</h2>
+<p>Chaque institution a un conseil des gouverneurs où siègent tous les États membres (190 pour le FMI) et qui se réunit une fois par an. Les voix y dépendent de la contribution financière de chaque pays : les États-Unis sont le premier actionnaire. Par un accord tacite, la Banque mondiale est présidée par un Américain et le FMI dirigé par un Européen depuis l'origine, ce que les pays émergents contestent.</p>
+<div class="encadre"><b>Pour l'oral</b><p>Ces institutions illustrent une gouvernance mondiale pensée en 1944 par les vainqueurs de la guerre. La revendication des pays émergents d'y peser davantage explique en partie la création d'institutions concurrentes par les BRICS.</p></div>`,
+    sources: [lien("Quelles sont les missions du FMI ?", "https://www.vie-publique.fr/fiches/38289-quelles-sont-les-missions-du-fonds-monetaire-international-fmi", VP), lien("Comment le FMI est-il organisé ?", "https://www.vie-publique.fr/fiches/38296-comment-le-fmi-est-il-organise", VP), lien("Comment la Banque mondiale a-t-elle évolué depuis sa création ?", "https://www.vie-publique.fr/fiches/38309-comment-la-banque-mondiale-t-elle-evolue-depuis-sa-creation", VP), lien("Comment la Banque mondiale fonctionne-t-elle ?", "https://www.vie-publique.fr/node/38310", VP), lien("Le Groupe de la Banque mondiale et le FMI", "https://www.banquemondiale.org/fr/about/history/the-world-bank-group-and-the-imf", "Banque mondiale")],
+    liees: ["l-onu", "les-brics"], dossiers: [],
+  },
+  {
+    slug: "l-indo-pacifique", titre: "L'Indo-Pacifique", categorie: "Notions de géopolitique",
+    intro: "Des côtes de l'Afrique de l'Est jusqu'au Pacifique : en une quinzaine d'années, l'« Indo-Pacifique » s'est imposé dans le vocabulaire des diplomaties. Derrière ce mot, une même préoccupation : la montée en puissance de la Chine.",
+    html: `
+<h2>Un espace maritime aux contours flous</h2>
+<p>L'Indo-Pacifique désigne un vaste espace à dominante maritime couvrant les océans Indien et Pacifique. Ses limites restent floues, entre l'Afrique de l'Est et le continent américain, et varient selon les pays qui l'emploient. C'est moins une région objective qu'une manière de regarder le monde : relier deux océans que l'on pensait séparément.</p>
+<h2>Une notion japonaise, puis mondiale</h2>
+<p>Le mot existait au XIXe siècle chez des savants européens. Sa reprise politique date de 2007, à l'initiative du Premier ministre japonais Shinzō Abe, pour souligner la convergence des intérêts indiens et japonais en matière de sécurité maritime. Après le Japon, l'Australie et l'Inde, les États-Unis adoptent une stratégie indo-pacifique en 2017, suivis par la France, plusieurs pays européens, l'Union européenne, la Corée du Sud puis le Canada.</p>
+<h2>Des flux à protéger</h2>
+<p>L'Indo-Pacifique est d'abord un espace de flux, au cœur de la mondialisation : routes maritimes, câbles, détroits comme celui de Malacca, qui relie les deux océans. Le centre de gravité de l'économie mondiale s'est déplacé de l'Atlantique vers cette zone.</p>
+<h2>Contenir ou intégrer la Chine ?</h2>
+<p>La plupart des stratégies indo-pacifiques répondent à l'affirmation de la Chine en mer. Mais toutes ne visent pas la même chose : certaines cherchent surtout à contrer son influence, d'autres défendent un espace « libre et ouvert » qui l'inclut. La France se présente comme une puissance indo-pacifique grâce à ses territoires d'outre-mer (La Réunion, Mayotte, Nouvelle-Calédonie, Polynésie française).</p>
+<div class="encadre"><b>Pour l'oral</b><p>Un bon réflexe : montrer qu'un nom de région est une construction politique. Parler d'« Asie-Pacifique » ou d'« Indo-Pacifique », ce n'est pas décrire la même carte, ni défendre les mêmes intérêts.</p></div>`,
+    sources: [lien("L'Indo-Pacifique, des visions plurielles entre convergences et dissonances", "https://www.iris-france.org/ris/lindo-pacifique-des-visions-plurielles-entre-convergences-et-dissonances/", "IRIS"), lien("Indo-Pacifique : un même concept, des approches différenciées", "https://www.iris-france.org/ris/indo-pacifique-un-meme-concept-des-approches-differenciees/", "IRIS"), lien("The Indopacific Space, a Geopolitical Concept with Varying Geometry", "https://geoconfluences.ens-lyon.fr/programmes/dnl/dnl-hg-anglais/indopacific-space-geopolitics", GC)],
+    liees: ["la-puissance", "la-mondialisation"], dossiers: [],
+  },
 ];
