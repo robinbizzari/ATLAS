@@ -22,7 +22,7 @@ const appel = async (chemin, corps) => {
   return r.json();
 };
 const env = {
-  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-3-flash-preview", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-3-flash-preview",
+  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-3.5-flash", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-3.5-flash",
   AI: { run: (modele, o) => appel("/api/serveur/ia", { messages: o.messages }) }, // la relecture reste faite par l'IA de Cloudflare (autre famille de modèle)
 };
 const index = JSON.parse(fs.readFileSync(path.join(ICI, "../public/data/index-pays.json"), "utf8"));
@@ -41,6 +41,12 @@ const FLUX_PLUS = [
   ["Le Monde", "https://www.lemonde.fr/afrique/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/europe/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/asie-pacifique/rss_full.xml"],
   ["Le Monde", "https://www.lemonde.fr/ameriques/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/proche-orient/rss_full.xml"],
   ["Courrier international", "https://www.courrierinternational.com/feed/rubrique/geopolitique/rss.xml"],
+  ["RFI", "https://www.rfi.fr/fr/europe/rss"], ["RFI", "https://www.rfi.fr/fr/asie-pacifique/rss"], ["RFI", "https://www.rfi.fr/fr/ameriques/rss"],
+  ["France 24", "https://www.france24.com/fr/ameriques/rss"], ["Ouest-France", "https://www.ouest-france.fr/rss/monde"],
+  ["Libération", "https://www.liberation.fr/arc/outboundfeeds/rss-all/category/international/?outputType=xml"],
+  ["ONU Info", "https://news.un.org/feed/subscribe/fr/news/all/rss.xml"],
+  // Presse internationale en anglais : élargit le croisement des sources (Gemini lit l'anglais, l'article reste en français).
+  ["BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"], ["The Guardian", "https://www.theguardian.com/world/rss"],
 ].map(([media, url]) => ({ media, url }));
 
 const promptCroisement = (sources, sujet) => `Tu prépares le travail d'un rédacteur d'Atlas sur : « ${sujet} ».
@@ -88,7 +94,7 @@ try {
   await note("Début des articles du matin (serveur).");
   const listes = await Promise.all([...FLUX, ...FLUX_PLUS].map(lireFlux));
   const limite = Date.now() - 48 * 3600 * 1000, vus = new Set();
-  const articles = listes.flat().filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 220);
+  const articles = listes.flat().filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 320);
   await note(`${articles.length} articles collectés auprès de ${new Set(articles.map((a) => a.media)).size} médias de la liste blanche.`);
   const recents = await appel("/api/serveur/recents");
   const c = await gemini(env, promptChoix(articles, recents), 0.4);

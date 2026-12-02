@@ -22,7 +22,7 @@ export const FLUX = [
 ];
 // Liste blanche (domaines). C = actualité ; A et B servent aux ressources et aux sources de fond.
 export const LISTE_BLANCHE = {
-  C: ["afp.com", "france24.com", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
+  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
   A: ["insee.fr", "ined.fr", "banque-france.fr", "ec.europa.eu", "un.org", "worldbank.org", "banquemondiale.org", "imf.org", "oecd.org", "iea.org", "ipcc.ch", "meteofrance.com", "meteofrance.fr", "brgm.fr"],
   B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr"],
 };
@@ -75,19 +75,32 @@ function jsonSouple(t) {
 }
 // Rédaction : le modèle le plus fort disponible gratuitement, avec repli sur le modèle rapide si le quota est atteint.
 export async function redacteur(env, prompt, temperature) {
-  const fort = env.GEMINI_MODEL_REDACTION || "gemini-2.5-pro";
+  const fort = env.GEMINI_MODEL_REDACTION || "gemini-3.5-flash";
   if (fort !== env.GEMINI_MODEL) { try { return await gemini(env, prompt, temperature, fort); } catch (e) { console.error("modèle de rédaction indisponible, repli", e.message); } }
   return gemini(env, prompt, temperature);
 }
+// ponytail: chaîne de repli fixe ; à revoir quand Google retire ces modèles (une erreur 404 passe au suivant).
+const REPLIS = ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite"];
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL) {
   if (!env.GEMINI_API_KEY) throw new Error("clé Gemini absente");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
-  });
-  if (!r.ok) throw new Error(`Gemini ${r.status} : ${(await r.text()).slice(0, 200)}`);
-  const d = await r.json();
-  return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
+  let erreur;
+  for (const m of [...new Set([modele, ...REPLIS].filter(Boolean))]) {
+    for (let essai = 0; essai < 2; essai++) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
+      }
+      erreur = new Error(`Gemini ${r.status} (${m}) : ${(await r.text()).slice(0, 200)}`);
+      if (![429, 500, 503].includes(r.status)) break; // modèle absent ou refusé : on passe au suivant
+      if (essai === 0) await pause(15000); // surcharge passagère : on réessaie une fois
+    }
+  }
+  throw erreur;
 }
 export async function verificatrice(env, prompt) {
   if (!env.AI) throw new Error("IA de vérification (Workers AI) non configurée");
@@ -133,7 +146,7 @@ LONGUEUR : adapte-la à ce que disent réellement les sources, entre 600 et 2 20
 RÈGLES IMPÉRATIVES
 1. Aucun fait, chiffre, date, nom, citation ou relation géographique qui ne figure pas dans les sources. Pas de connaissances personnelles, même si tu es sûr.
 2. Après chaque phrase qui contient un fait, mets la référence de la source : [1], [2]… Plusieurs références possibles : [1][3].
-3. Chaque chiffre et chaque citation entre guillemets doit figurer dans "affirmations", avec "extrait" = un passage COPIÉ MOT POUR MOT de la source (20 à 300 caractères) qui le prouve.
+3. Chaque chiffre et chaque citation entre guillemets doit figurer dans "affirmations", avec "extrait" = un passage COPIÉ MOT POUR MOT de la source (20 à 300 caractères) qui le prouve. Certaines sources sont en anglais : l'extrait reste dans la langue de la source, mais ne mets jamais entre guillemets une traduction ; reformule-la sans guillemets.
 4. Distingue les faits, les déclarations (« selon… », « a déclaré… »), les analyses et les hypothèses.
 5. Guerres : contexte, acteurs et enjeux uniquement. INTERDIT : ligne de front, avancées militaires, pourcentage de territoire contrôlé, « qui contrôle quoi ».
 6. Élections : rapporte les sondages cités par les sources, sans jamais faire de pronostic.
