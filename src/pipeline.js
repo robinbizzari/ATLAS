@@ -113,8 +113,9 @@ export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI
         const d = await r.json();
         return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
       }
-      erreur = new Error(`Gemini ${r.status} (${m}) : ${(await r.text()).slice(0, 200)}`);
-      if (![429, 500, 503, 504].includes(r.status)) morts.add(m); // modèle absent ou refusé : on ne le retente pas
+      const txt = await r.text();
+      erreur = new Error(/PerDay/.test(txt) ? `Gemini : quota gratuit du jour épuisé pour ${m} (20 demandes par jour, remis à zéro vers 9 h, heure de Paris)` : `Gemini ${r.status} (${m}) : ${txt.slice(0, 200)}`);
+      if (/PerDay/.test(txt) || ![429, 500, 503, 504].includes(r.status)) morts.add(m); // modèle absent ou refusé : on ne le retente pas
     }
     if (morts.size === modeles.length) break;
   }
