@@ -22,9 +22,9 @@ export const FLUX = [
 ];
 // Liste blanche (domaines). C = actualité ; A et B servent aux ressources et aux sources de fond.
 export const LISTE_BLANCHE = {
-  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
+  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "aljazeera.com", "radio-canada.ca", "letemps.ch", "euronews.com", "jeuneafrique.com", "dw.com", "spiegel.de", "politico.eu", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
   A: ["insee.fr", "ined.fr", "banque-france.fr", "ec.europa.eu", "un.org", "worldbank.org", "banquemondiale.org", "imf.org", "oecd.org", "iea.org", "ipcc.ch", "meteofrance.com", "meteofrance.fr", "brgm.fr"],
-  B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr"],
+  B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr", "legrandcontinent.eu", "ecfr.eu", "crisisgroup.org", "thediplomat.com", "foreignpolicy.com"],
 };
 export const domaineAutorise = (u) => {
   try { const h = new URL(u).hostname.replace(/^www\./, ""); return Object.values(LISTE_BLANCHE).flat().some((d) => h === d || h.endsWith("." + d)); } catch { return false; }

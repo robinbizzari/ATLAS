@@ -47,7 +47,15 @@ const FLUX_PLUS = [
   ["ONU Info", "https://news.un.org/feed/subscribe/fr/news/all/rss.xml"],
   // Presse internationale en anglais : élargit le croisement des sources (Gemini lit l'anglais, l'article reste en français).
   ["BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"], ["The Guardian", "https://www.theguardian.com/world/rss"],
-].map(([media, url]) => ({ media, url }));
+  ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["Radio-Canada", "https://ici.radio-canada.ca/rss/96"],
+  ["Le Temps", "https://www.letemps.ch/articles.rss"], ["Euronews", "https://fr.euronews.com/rss?level=theme&name=news"],
+  ["Jeune Afrique", "https://www.jeuneafrique.com/feed/"], ["DW", "https://rss.dw.com/rdf/rss-fr-all"],
+  ["Der Spiegel", "https://www.spiegel.de/international/index.rss"], ["Politico Europe", "https://www.politico.eu/feed/"],
+].map(([media, url]) => ({ media, url })).concat([
+  // Analyses de fond : enrichissent l'article, ne comptent pas parmi les deux médias d'actualité.
+  ["Le Grand Continent", "https://legrandcontinent.eu/fr/feed/"], ["ECFR", "https://ecfr.eu/feed/"], ["Crisis Group", "https://www.crisisgroup.org/rss.xml"],
+  ["The Diplomat", "https://thediplomat.com/feed/"], ["Foreign Policy", "https://foreignpolicy.com/feed/"],
+].map(([media, url]) => ({ media, url, analyse: true })));
 
 const promptCroisement = (sources, sujet) => `Tu prépares le travail d'un rédacteur d'Atlas sur : « ${sujet} ».
 Voici ses sources :
