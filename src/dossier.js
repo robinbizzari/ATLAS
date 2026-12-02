@@ -5,7 +5,7 @@ import { chiffreRecent } from "./actu.js";
 import { CONFLITS } from "./contenu/conflits.js";
 import { ELECTIONS, statutElection } from "./contenu/elections.js";
 import { ORMUZ, SOURCES as SOURCES_ORMUZ } from "./contenu/ormuz.js";
-import { souligner, GLOSSAIRE_PAR_ID } from "./contenu/glossaire.js";
+import { souligner, GLOSSAIRE_PAR_ID, GLOSSAIRE } from "./contenu/glossaire.js";
 import { FILS, FIL_PAR_ID } from "./contenu/fils.js";
 import { RESSOURCE_PAR_SLUG } from "./contenu/ressources.js";
 import { FICHES_ZONES } from "./contenu/zones.js";
@@ -16,9 +16,14 @@ const parisJour = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZon
 // ---------- Dossiers automatiques : du JSON de l'IA vers la même structure que le dossier manuel ----------
 // Le texte de l'IA n'est jamais injecté tel quel : il est échappé, puis seules les citations [n] deviennent des liens.
 export function texteSur(t, sources) {
-  return esc(t).replace(/\[(\d{1,2})\]/g, (m, n) => {
+  // Une même source citée plusieurs fois de suite dans un paragraphe n'est appelée qu'une fois, à la fin de la série (lecture plus fluide).
+  const appels = [...String(t).matchAll(/\[(\d{1,2})\]/g)].map((x) => x[1]);
+  let k = -1;
+  return esc(t).replace(/(\s*)\[(\d{1,2})\]/g, (m, esp, n) => {
+    k++;
     const s = sources[+n - 1];
-    return s ? `<sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${n}]</a></sup>` : "";
+    if (!s || appels[k + 1] === n) return "";
+    return `${esp}<sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${n}]</a></sup>`;
   });
 }
 export function versStructure(d) {
@@ -45,7 +50,7 @@ export function versStructure(d) {
     ...d, manuel: false, sources, blocs,
     chrono: (d.chrono || []).map((c) => ({ date: c.date, fait: c.fait, srcN: c.source })),
     donnees: { chiffres: [], riverains: (d.pays || []).slice(0, 8) },
-    oral: d.oral ? { problematique: d.oral.problematique, plan: d.oral.plan || [], notions: [], references: [], piege: d.oral.question_piege ? { q: d.oral.question_piege, r: d.oral.reponse || "" } : null } : null,
+    oral: d.oral ? { problematique: d.oral.problematique, plan: d.oral.plan || [], notions: (d.oral.notions || []).filter((x) => typeof x === "string").slice(0, 6), references: [], piege: d.oral.question_piege ? { q: d.oral.question_piege, r: d.oral.reponse || "" } : null } : null,
   };
 }
 
@@ -71,7 +76,7 @@ async function blocDonnees(env, url, d, niveau = 30) {
     const meta = await donnee(env, url, "/data/indicateurs.json");
     const lignes = await Promise.all(riv.filter((i) => index[i]).map(async (iso) => [iso, (await donnee(env, url, `/data/pays/${iso}.json`)) || {}]));
     const cell = (s, k) => { const v = (s[k] || []).at(-1); return v ? `${esc(AFFICHAGE[k](v[1]).join(" "))}<small>${v[0]}</small>` : `<span class="absent">n.d.</span>`; };
-    h += `<h3>Les pays concernés en chiffres</h3><table class="donnees"><thead><tr><th>Pays</th><th>Population</th><th>PIB par habitant</th><th>Énergie consommée par habitant</th></tr></thead><tbody>${lignes.map(([iso, s]) => `<tr><td>${esc(index[iso].nom)}</td><td>${cell(s, "pop")}</td><td>${cell(s, "pibh")}</td><td>${cell(s, "ener")}</td></tr>`).join("")}</tbody></table>
+    h += `<table class="donnees"><thead><tr><th>Pays</th><th>Population</th><th>PIB par habitant</th><th>Énergie consommée par habitant</th></tr></thead><tbody>${lignes.map(([iso, s]) => `<tr><td>${esc(index[iso].nom)}</td><td>${cell(s, "pop")}</td><td>${cell(s, "pibh")}</td><td>${cell(s, "ener")}</td></tr>`).join("")}</tbody></table>
 <p class="source">Source : ${esc(meta.pop.organisme)} ; ${esc(meta.pibh.organisme)} (dollars courants) ; ${esc(meta.ener.organisme)}. Dernière année disponible, indiquée sous chaque valeur.</p>`;
   }
   return h || `<p class="absent">Pas de données chiffrées vérifiées pour ce dossier.</p>`;
@@ -81,7 +86,7 @@ function blocChrono(d, niveau) {
   if (!liste.length) return `<p class="absent">Pas de chronologie vérifiée pour ce dossier.</p>`;
   return `<ol class="chrono">${liste.map((c) => {
     const s = c.src ? d.sources.find((x) => x.id === c.src) : d.sources[(c.srcN || 0) - 1];
-    return `<li><time>${esc(c.date)}</time><span>${esc(c.fait)}${s ? ` <sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${d.sources.indexOf(s) + 1}]</a></sup>` : ""}</span></li>`;
+    return `<li><time>${esc(c.date)}</time><span>${esc(String(c.fait).replace(/\s*\[\d{1,2}\]/g, ""))}${s ? ` <sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${d.sources.indexOf(s) + 1}]</a></sup>` : ""}</span></li>`;
   }).join("")}</ol>`;
 }
 function blocOral(d) {
@@ -91,7 +96,7 @@ function blocOral(d) {
   return `<aside class="oral"><span class="surtitre">Préparer l'oral</span>
 <p><b>Une problématique possible</b><br>${esc(o.problematique)}</p>
 ${o.plan?.length ? `<p><b>Un plan en ${o.plan.length} parties</b></p><ol class="plan">${o.plan.map((p) => `<li>${esc(p.replace(/^[IVX]+\.\s*/, ""))}</li>`).join("")}</ol>` : ""}
-${o.notions?.length ? `<p><b>Notions à maîtriser</b> : ${o.notions.map((id) => GLOSSAIRE_PAR_ID[id]).filter(Boolean).map((g) => `<a href="/glossaire#${g.id}">${esc(g.mot)}</a>`).join(" · ")}</p>` : ""}
+${o.notions?.length ? `<p><b>Notions à maîtriser</b> : ${o.notions.map((n) => { const g = GLOSSAIRE_PAR_ID[n] || GLOSSAIRE.find((x) => x.mot.toLowerCase() === String(n).toLowerCase()); return g ? `<a href="/glossaire#${g.id}">${esc(g.mot)}</a>` : esc(n); }).join(" · ")}</p>` : ""}
 ${o.references?.length ? `<p><b>Références à citer</b></p><ul>${o.references.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>` : ""}
 ${o.piege ? `<details class="piege"><summary><b>La question piège du jury</b> : ${esc(o.piege.q)}</summary><p>${esc(o.piege.r)}${n(o.piegeSrc)}</p></details>` : ""}
 <p class="discret">Pour t'entraîner avec des quiz et ta revue de presse, utilise aussi Agora.</p></aside>`;

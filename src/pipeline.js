@@ -140,6 +140,8 @@ Règles :
 - Importance internationale et intérêt pédagogique (programmes d'histoire-géographie et de HGGSP, culture géopolitique).
 - Interdit : sport, faits divers, people, culture, insolite, météo, politique intérieure française.
 - Trois sujets bien distincts (régions ou thèmes différents).
+- UN sujet = UN événement ou UNE question. Ne fusionne jamais deux affaires différentes dans un même sujet, même si elles concernent les mêmes pays.
+- Donne en priorité les articles les plus riches et les plus variés (médias différents, pays différents, au moins une analyse de fond si elle existe).
 - Évite les sujets des derniers articles : ${recents.length ? recents.map((r) => `« ${r.titre} »`).join(" ; ") : "aucun"}, sauf événement majeur.
 - Fils possibles : ${FILS.map((f) => f.id).join(", ")} (ou null).
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
@@ -153,7 +155,11 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 - Les faits du moment, puis leur mise en perspective : l'histoire, la géographie (échelles locale, régionale, mondiale), les ressources, les rapports de force.
 - Les acteurs avec leurs intérêts, leurs objectifs déclarés et leurs contraintes ; les points de vue divergents, attribués à ceux qui les portent.
 - Des intertitres qui disent quelque chose (pas « Contexte », mais une idée). Des paragraphes denses, des phrases variées, aucune formule creuse (« dans un contexte de », « il convient de noter »).
-- Les analyses de fond (Diploweb, IRIS, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents.
+- Les analyses de fond (Diploweb, IRIS, Le Grand Continent, The Conversation, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents. S'il y a une analyse de fond, une section entière doit en tirer le recul historique ou géographique.
+- Un fil conducteur unique : tout l'article répond à la question centrale. Pas de juxtaposition de deux affaires sans lien démontré.
+- L'équilibre : chaque camp (États, gouvernements, organisations) a sa position exposée avec la même précision, et figure dans "acteurs". Si les sources ne donnent la position que d'un camp, écris-le dans « Ce que les sources ne disent pas ».
+- La géopolitique, pas le people : la vie privée des personnes n'apparaît que si elle a une portée politique démontrée, et alors en termes sobres.
+- Chaque référence à un événement suppose que le lecteur ne le connaît pas : explique en une phrase ce qu'il est (« le basculement du Congrès en janvier » doit être expliqué ou supprimé).
 Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le détroit d'Ormuz est presque invisible. Il commande pourtant l'accès à l'un des espaces les plus riches en hydrocarbures de la planète [...]. Pour les pays riverains du golfe Persique, Ormuz est la seule sortie vers l'océan. »
 
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
@@ -163,7 +169,7 @@ LONGUEUR : adapte-la à ce que disent réellement les sources, entre 600 et 2 20
 
 RÈGLES IMPÉRATIVES
 1. Aucun fait, chiffre, date, nom, citation ou relation géographique qui ne figure pas dans les sources. Pas de connaissances personnelles, même si tu es sûr.
-2. Après chaque phrase qui contient un fait, mets la référence de la source : [1], [2]… Plusieurs références possibles : [1][3].
+2. Après chaque phrase qui contient un fait, mets la référence de la source : [1], [2]… Plusieurs références possibles : [1][3]. Quand un fait est rapporté par plusieurs sources, cite-les toutes : c'est ce qui montre qu'il est confirmé.
 3. Chaque chiffre et chaque citation entre guillemets doit figurer dans "affirmations", avec "extrait" = un passage COPIÉ MOT POUR MOT de la source (20 à 300 caractères) qui le prouve. Certaines sources sont en anglais : l'extrait reste dans la langue de la source, mais ne mets jamais entre guillemets une traduction ; reformule-la sans guillemets.
 4. Distingue les faits, les déclarations (« selon… », « a déclaré… »), les analyses et les hypothèses.
 5. Guerres : contexte, acteurs et enjeux uniquement. INTERDIT : ligne de front, avancées militaires, pourcentage de territoire contrôlé, « qui contrôle quoi ».
@@ -178,10 +184,10 @@ FORMAT JSON
 "acteurs":[{"nom":"...","role":"rôle et intérêts [n]","declare":"objectifs déclarés si connus [n] ou \\"\\"","contraintes":"[n] ou \\"\\""}],
 "chrono":[{"date":"date telle qu'écrite dans la source","fait":"...","source":n}],
 "perspectives":["2 ou 3 scénarios formulés comme des hypothèses, appuyés sur les sources [n]"],
-"oral":{"problematique":"une problématique d'oral","plan":["I. ...","II. ...","III. ..."],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
+"oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une idée argumentée (pas un simple thème) — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique à mobiliser (ex. puissance, souveraineté, mondialisation)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
 "chiffre":{"valeur":"le chiffre le plus frappant, tel qu'écrit dans la source (ex. 79 ou 1,5)","unite":"unité courte","phrase":"une phrase qui explique ce chiffre","source":n,"extrait":"passage copié mot pour mot qui contient ce chiffre"},
 "affirmations":[{"texte":"le fait vérifiable","source":n,"extrait":"passage copié mot pour mot"}]}
-Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords entre sources, informations manquantes ou non vérifiables.`;
+Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords réels entre sources (n'en invente pas : s'il n'y en a pas, dis que les sources concordent), informations manquantes ou non vérifiables, camps dont la position n'est pas rapportée.`;
 
 export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant ou en reformulant les passages concernés, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
 PROBLÈMES :
@@ -214,7 +220,7 @@ Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problem
 // ---------- Filtre programmé ----------
 export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []),
   ...(d.acteurs || []).flatMap((a) => [a.nom, a.role, a.declare, a.contraintes]), ...(d.chrono || []).flatMap((c) => [c.date, c.fait]), ...(d.perspectives || []),
-  d.oral?.problematique, ...(d.oral?.plan || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
+  d.oral?.problematique, ...(d.oral?.plan || []), ...(d.oral?.notions || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
 
 export function filtrer(d, sources) {
   if (!d || typeof d !== "object") return ["Réponse de la rédactrice illisible."];
