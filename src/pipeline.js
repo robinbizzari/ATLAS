@@ -59,7 +59,7 @@ const balise = (bloc, nom) => { const m = bloc.match(new RegExp(`<${nom}[^>]*>([
 const OPINION = /\/(idees|opinions?|vox|tribunes?|editoriaux?|editorial|edito|chroniques?|debats?|commentisfree|comment|blogs?|point-de-vue)\//i;
 export async function lireFlux(f) {
   try {
-    const r = await fetch(f.url, { headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)", accept: "application/rss+xml,application/xml" }, cf: { cacheTtl: 600 } });
+    const r = await fetch(f.url, { signal: AbortSignal.timeout(15000), headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)", accept: "application/rss+xml,application/xml" }, cf: { cacheTtl: 600 } });
     if (!r.ok) return [];
     const xml = (await r.text()).slice(0, 120000); // ponytail: limite de calcul de l'offre gratuite (10 ms) : on ne lit que le début du flux
     // RSS (<item>) ou Atom (<entry>, lien dans href)
@@ -103,7 +103,7 @@ export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI
   for (const m of [...new Set([modele, ...REPLIS].filter(Boolean))]) {
     for (let essai = 0; essai < 2; essai++) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        method: "POST", signal: AbortSignal.timeout(300000), headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
       });
       if (r.ok) {
@@ -423,7 +423,7 @@ export async function lireSources(liste, max) {
     if (lus.length >= max) break;
     let texte = "";
     try {
-      const r = await fetch(a.url, { headers: NAVIGATEUR, redirect: "follow" });
+      const r = await fetch(a.url, { signal: AbortSignal.timeout(15000), headers: NAVIGATEUR, redirect: "follow" });
       if (r.ok && domaineAutorise(r.url || a.url)) texte = extraireTexte(await r.text());
     } catch {}
     const base = { media: a.media, analyse: !!a.analyse, titre: a.titre, url: a.url };
