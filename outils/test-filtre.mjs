@@ -32,3 +32,10 @@ console.log("chiffre du jour : OK");
   if (sansBiais({ sujet: "Élection au Chili" }, arts).length !== 2) throw new Error("Al Jazeera aurait dû rester");
   console.log("Al Jazeera : OK");
 }
+// Sources orientées signalées à Gemini
+{
+  const { enTete } = await import("../src/pipeline.js");
+  if (!enTete({ media: "Al Jazeera", titre: "t", texte: "x" }, 0).includes("SOURCE ORIENTÉE")) throw new Error("mention orientée absente");
+  if (enTete({ media: "RFI", titre: "t", texte: "x" }, 0).includes("ORIENTÉE")) throw new Error("RFI marquée à tort");
+  console.log("sources orientées : OK");
+}

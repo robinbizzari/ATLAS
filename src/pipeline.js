@@ -29,6 +29,14 @@ export const LISTE_BLANCHE = {
 export const domaineAutorise = (u) => {
   try { const h = new URL(u).hostname.replace(/^www\./, ""); return Object.values(LISTE_BLANCHE).flat().some((d) => h === d || h.endsWith("." + d)); } catch { return false; }
 };
+// Médias à ligne éditoriale marquée : utilisés avec prudence (faits confirmés ailleurs, jamais leur cadrage).
+export const ORIENTES = {
+  "Le Figaro": "ligne centre droit", "Libération": "ligne de gauche", "The Guardian": "ligne centre gauche",
+  "Al Jazeera": "financée par l'État qatari", "Jeune Afrique": "proximité reprochée avec certains pouvoirs africains",
+  "Le Grand Continent": "point de vue pro-européen", "ECFR": "point de vue pro-européen", "Foreign Policy": "point de vue américain",
+};
+export const enTete = (s, i) => `=== [${i + 1}] ${s.media}${ORIENTES[s.media] ? ` (SOURCE ORIENTÉE : ${ORIENTES[s.media]})` : ""} — ${s.titre}\n${s.texte}`;
+const REGLE_ORIENTES = `SOURCES ORIENTÉES : certaines sources portent la mention « SOURCE ORIENTÉE ». N'en tire un fait que s'il est aussi rapporté par une source non orientée ; sinon, attribue-le explicitement (« selon Al Jazeera… ») ou laisse-le de côté. N'en reprends jamais le vocabulaire, les qualificatifs ni l'angle : décris les faits dans des termes neutres, et donne à chaque camp la même place.`;
 // Al Jazeera (financée par l'État qatari) n'est pas utilisée sur le Golfe et le Proche-Orient, où elle n'est pas neutre.
 const HORS_AJ = /isra[eë]l|gaza|palestin|cisjordanie|hamas|hezbollah|liban|iran|golfe|qatar|arabie|saoudi|[ée]mirats|y[ée]men|houthi|syrie|irak|bahre[iï]n|kowe[iï]t|oman/i;
 export const sansBiais = (sujet, articles) => articles.filter((a) => !(a.media === "Al Jazeera" && (HORS_AJ.test(sujet.sujet || "") || ["proche-orient", "iran-golfe"].includes(sujet.fil))));
@@ -146,7 +154,7 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le détroit d'Ormuz est presque invisible. Il commande pourtant l'accès à l'un des espaces les plus riches en hydrocarbures de la planète [...]. Pour les pays riverains du golfe Persique, Ormuz est la seule sortie vers l'océan. »
 
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
-${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
+${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}
 ${croisement ? `\nCROISEMENT DES SOURCES (préparé avant toi : appuie-toi d'abord sur les faits confirmés par plusieurs sources, et signale les désaccords)\n${JSON.stringify(croisement)}\n` : ""}
 LONGUEUR : adapte-la à ce que disent réellement les sources, entre 600 et 2 200 mots (5 à 15 minutes de lecture). Un sujet qui a peu de matière fait un article plus court : ne délaie jamais.
 
@@ -177,7 +185,7 @@ PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
 SOURCES :
-${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
+${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}
 
 DOSSIER À CORRIGER (JSON) :
 ${JSON.stringify(dossier)}
@@ -186,7 +194,7 @@ Réponds avec le dossier corrigé complet, au même format JSON.`;
 
 export const promptVerif = (texteDossier, affs, sources) => `Vérifie un dossier rédigé par une autre IA à partir de sources de presse.
 Pour CHAQUE affirmation numérotée, compare-la au passage de la source et dis si elle est entièrement soutenue (pas d'exagération, pas de chiffre ou de date différents, attribution correcte des déclarations).
-Puis relis le texte complet et signale : toute information qui ne figure pas dans les affirmations ou les sources, toute opinion présentée comme un fait, toute formulation militante, toute description de ligne de front ou de contrôle territorial militaire.
+Puis relis le texte complet et signale : toute information qui ne figure pas dans les affirmations ou les sources, tout fait tiré d'une seule source orientée (${Object.keys(ORIENTES).join(", ")}) sans être attribué, tout vocabulaire ou angle repris d'une source orientée, toute opinion présentée comme un fait, toute formulation militante, toute description de ligne de front ou de contrôle territorial militaire.
 
 AFFIRMATIONS :
 ${affs.map((a, i) => `${i + 1}. « ${a.texte} » — source [${a.source}] : passage : « ${a.contexte} »`).join("\n")}
@@ -318,8 +326,8 @@ const ETAPES = {
     const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
     const fond = ficheDeFond(sujet.lien);
     if (fond && medias.size >= 2) lus.push(fond);
-    if (lus.length < 2 || medias.size < 2 || !lus.some((x) => !x.court)) {
-      g.e.raisons = [`Sujet « ${sujet.sujet} » : ${lus.length} article(s) lisible(s) sur ${sujet.articles.length} (articles payants ou bloqués aux robots). Il en faut deux, de deux médias.`];
+    if (lus.length < 2 || medias.size < 2 || !lus.some((x) => !x.court) || !lus.some((x) => !x.analyse && !ORIENTES[x.media])) {
+      g.e.raisons = [`Sujet « ${sujet.sujet} » : ${lus.length} article(s) lisible(s) sur ${sujet.articles.length} (articles payants ou bloqués aux robots). Il en faut deux, de deux médias, dont un non orienté.`];
       await sauver(env, g, "abandon", g.e.raisons[0]);
       return;
     }

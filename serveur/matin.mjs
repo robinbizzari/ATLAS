@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sansBiais,
+import { sansBiais, enTete, ORIENTES,
   FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
   filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
 } from "../src/pipeline.js";
@@ -62,7 +62,7 @@ const FLUX_PLUS = [
 
 const promptCroisement = (sources, sujet) => `Tu prépares le travail d'un rédacteur d'Atlas sur : « ${sujet} ».
 Voici ses sources :
-${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
+${sources.map(enTete).join("\n\n")}\nIndique dans "desaccords" les cas où une source orientée présente les faits autrement que les autres, et ne range dans "faits_confirmes" un fait venu d'une source orientée que si une source non orientée le rapporte aussi.
 
 Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 {"faits_confirmes":[{"fait":"fait rapporté par au moins deux sources","sources":[n,n]}],"faits_isoles":[{"fait":"fait rapporté par une seule source","source":n}],
@@ -72,6 +72,8 @@ async function traiter(sujet) {
   const lus = await lireSources(sujet.articles, 12);
   const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
   const complets = lus.filter((x) => !x.court).length;
+  const neutres = lus.filter((x) => !x.analyse && !ORIENTES[x.media]).length;
+  if (!neutres) return { statut: "rejete", raisons: ["Sujet couvert seulement par des médias à ligne marquée : il faut au moins une source d'actualité non orientée."] };
   if (medias.size < 2 || !complets) return { statut: "rejete", raisons: [`${complets} article(s) lisible(s) en entier, ${medias.size} média(s) d'actualité sur ${sujet.articles.length} article(s) : il faut deux médias dont un lisible en entier.`] };
   const fond = ficheDeFond(sujet.lien);
   if (fond) lus.push(fond);
