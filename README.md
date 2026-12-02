@@ -63,3 +63,7 @@ python3 outils/construire-donnees.py        # reconstruit public/data (Natural E
 ## Crédits
 
 Natural Earth (domaine public), Banque mondiale (CC BY 4.0), MapLibre GL JS (BSD), drapeaux flag-icons (MIT), polices Newsreader et IBM Plex Sans (OFL), glyphes Protomaps (OFL).
+
+## Le serveur (articles du matin)
+
+Le site reste sur Cloudflare, mais les articles du matin peuvent être préparés sur un serveur Linux (aucune limite de calcul, une quinzaine de flux, jusqu'à 12 sources lues par sujet, une étape de croisement des sources avant la rédaction). « Mettre en ligne Atlas » affiche à la fin la ligne à coller sur le serveur ; elle installe `serveur/matin.mjs` et le lance chaque matin à 6 h 30. Le serveur envoie les articles au site par `/api/serveur/*`, protégé par la clé `SERVEUR_CLE` (fichier `cle-serveur.txt`, jamais sur GitHub). La relecture reste faite par l'IA de Cloudflare. Si le serveur n'a rien fait à 8 h, le circuit Cloudflare prend le relais.

@@ -151,6 +151,11 @@ if (cle && !(await secret("GEMINI_API_KEY", cle))) fail("L'enregistrement de la 
 if (cle) fs.writeFileSync(cleFichier, "ok");
 if (!(await secret("ADMIN_PASSWORD", mdp))) fail("L'enregistrement du mot de passe d'administration a échoué.");
 if (!(await secret("VAPID_PRIVATE_JWK", fs.readFileSync(vapidFichier, "utf8")))) avert("Les notifications ne sont pas encore actives (clé non enregistrée).");
+// Clé partagée avec le serveur de Robin (articles du matin préparés sur le serveur, voir serveur/installer.sh)
+const cleServeurFichier = path.join(ROOT, "cle-serveur.txt");
+const cleServeur = fs.existsSync(cleServeurFichier) ? fs.readFileSync(cleServeurFichier, "utf8").trim() : crypto.randomBytes(24).toString("base64url");
+fs.writeFileSync(cleServeurFichier, cleServeur);
+if (!(await secret("SERVEUR_CLE", cleServeur))) avert("La clé du serveur n'a pas pu être enregistrée.");
 ok("Secrets enregistrés");
 
 step(8, "Premier dossier automatique");
@@ -173,5 +178,8 @@ try {
 } catch (e) { avert(`Le premier dossier sera préparé demain matin automatiquement (${e.message}).`); }
 ouvrir(url);
 
+console.log(`\n\x1b[1mPour que ton serveur prépare les articles du matin\x1b[0m (plus de sources, aucune limite de calcul), colle cette ligne dans le terminal de ton serveur, en remplaçant TA_CLE_GEMINI par ta clé Gemini d'Atlas :`);
+console.log(`\x1b[36mgit clone https://github.com/robinbizzari/ATLAS.git atlas-serveur 2>/dev/null || git -C atlas-serveur pull; bash atlas-serveur/serveur/installer.sh ${url} ${cleServeur} TA_CLE_GEMINI\x1b[0m`);
+console.log("Tant que le serveur n'est pas installé, Cloudflare ne prépare plus les articles : installe-le juste après.\n");
 console.log(`\n\x1b[1;32mC'est en ligne !\x1b[0m\nAdresse : ${url}\nAdministration : ${url}/admin (mot de passe dans cle-admin.txt)`);
 console.log("Pour les notifications du matin sur iPhone : ouvre l'adresse dans Safari > Partager > « Sur l'écran d'accueil », puis /admin depuis l'icône > « Recevoir les notifications ».\n");

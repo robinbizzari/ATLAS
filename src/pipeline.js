@@ -29,11 +29,11 @@ export const LISTE_BLANCHE = {
 export const domaineAutorise = (u) => {
   try { const h = new URL(u).hostname.replace(/^www\./, ""); return Object.values(LISTE_BLANCHE).flat().some((d) => h === d || h.endsWith("." + d)); } catch { return false; }
 };
-const FILS_SENSIBLES = ["proche-orient", "ukraine", "iran-golfe", "sahel"];
+export const FILS_SENSIBLES = ["proche-orient", "ukraine", "iran-golfe", "sahel"];
 const MODELE_VERIF = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 export const jourParis = (d = new Date()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(d);
-const norm = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[«»“”"]/g, '"').replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
+export const norm = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[«»“”"]/g, '"').replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- Outils texte ----------
 function entites(s) {
@@ -44,7 +44,7 @@ function entites(s) {
 const sansBalises = (s) => entites(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const balise = (bloc, nom) => { const m = bloc.match(new RegExp(`<${nom}[^>]*>([\\s\\S]*?)</${nom}>`, "i")); return m ? sansBalises(m[1]) : ""; };
 
-async function lireFlux(f) {
+export async function lireFlux(f) {
   try {
     const r = await fetch(f.url, { headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)", accept: "application/rss+xml,application/xml" }, cf: { cacheTtl: 600 } });
     if (!r.ok) return [];
@@ -74,12 +74,12 @@ function jsonSouple(t) {
   throw new Error("réponse IA illisible");
 }
 // Rédaction : le modèle le plus fort disponible gratuitement, avec repli sur le modèle rapide si le quota est atteint.
-async function redacteur(env, prompt, temperature) {
+export async function redacteur(env, prompt, temperature) {
   const fort = env.GEMINI_MODEL_REDACTION || "gemini-2.5-pro";
   if (fort !== env.GEMINI_MODEL) { try { return await gemini(env, prompt, temperature, fort); } catch (e) { console.error("modèle de rédaction indisponible, repli", e.message); } }
   return gemini(env, prompt, temperature);
 }
-async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL) {
+export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL) {
   if (!env.GEMINI_API_KEY) throw new Error("clé Gemini absente");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
     method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
@@ -89,7 +89,7 @@ async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL)
   const d = await r.json();
   return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
 }
-async function verificatrice(env, prompt) {
+export async function verificatrice(env, prompt) {
   if (!env.AI) throw new Error("IA de vérification (Workers AI) non configurée");
   const out = await env.AI.run(env.MODELE_VERIF || MODELE_VERIF, {
     messages: [{ role: "system", content: "Tu es vérificateur de faits pour un site pédagogique. Tu réponds uniquement par un objet JSON valide, en français." }, { role: "user", content: prompt }],
@@ -99,7 +99,7 @@ async function verificatrice(env, prompt) {
 }
 
 // ---------- Prompts ----------
-const promptChoix = (articles, recents) => `Tu es rédacteur en chef d'Atlas, un journal de géopolitique pour lycéens et candidats à Sciences Po.
+export const promptChoix = (articles, recents) => `Tu es rédacteur en chef d'Atlas, un journal de géopolitique pour lycéens et candidats à Sciences Po.
 Voici des articles des dernières 48 heures (id, média, titre, résumé) :
 ${articles.map((a, i) => `${i + 1}. [${a.media}${a.analyse ? ", analyse de fond" : ""}] ${a.titre} — ${a.resume}`).join("\n")}
 
@@ -114,7 +114,7 @@ Règles :
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
 Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"articles":[ids]}]}`;
 
-const promptRedaction = (sources, choix) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant, au niveau des pages Géopolitique du Monde ou du Monde diplomatique, lu par des lycéens et des candidats à Sciences Po.
+export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant, au niveau des pages Géopolitique du Monde ou du Monde diplomatique, lu par des lycéens et des candidats à Sciences Po.
 Rédige un article approfondi sur : « ${choix.sujet} ».
 
 CE QUI FAIT UN BON ARTICLE ATLAS
@@ -127,7 +127,7 @@ Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le
 
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
 ${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
-
+${croisement ? `\nCROISEMENT DES SOURCES (préparé avant toi : appuie-toi d'abord sur les faits confirmés par plusieurs sources, et signale les désaccords)\n${JSON.stringify(croisement)}\n` : ""}
 LONGUEUR : adapte-la à ce que disent réellement les sources, entre 600 et 2 200 mots (5 à 15 minutes de lecture). Un sujet qui a peu de matière fait un article plus court : ne délaie jamais.
 
 RÈGLES IMPÉRATIVES
@@ -152,7 +152,7 @@ FORMAT JSON
 "affirmations":[{"texte":"le fait vérifiable","source":n,"extrait":"passage copié mot pour mot"}]}
 Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords entre sources, informations manquantes ou non vérifiables.`;
 
-const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant ou en reformulant les passages concernés, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
+export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant ou en reformulant les passages concernés, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
 PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
@@ -164,7 +164,7 @@ ${JSON.stringify(dossier)}
 
 Réponds avec le dossier corrigé complet, au même format JSON.`;
 
-const promptVerif = (texteDossier, affs, sources) => `Vérifie un dossier rédigé par une autre IA à partir de sources de presse.
+export const promptVerif = (texteDossier, affs, sources) => `Vérifie un dossier rédigé par une autre IA à partir de sources de presse.
 Pour CHAQUE affirmation numérotée, compare-la au passage de la source et dis si elle est entièrement soutenue (pas d'exagération, pas de chiffre ou de date différents, attribution correcte des déclarations).
 Puis relis le texte complet et signale : toute information qui ne figure pas dans les affirmations ou les sources, toute opinion présentée comme un fait, toute formulation militante, toute description de ligne de front ou de contrôle territorial militaire.
 
@@ -181,7 +181,7 @@ Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problem
 « bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
 
 // ---------- Filtre programmé ----------
-const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []),
+export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []),
   ...(d.acteurs || []).flatMap((a) => [a.nom, a.role, a.declare, a.contraintes]), ...(d.chrono || []).flatMap((c) => [c.date, c.fait]), ...(d.perspectives || []),
   d.oral?.problematique, ...(d.oral?.plan || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
 
@@ -378,7 +378,7 @@ export function chiffreVerifie(c, sources) {
 }
 
 // La fiche Atlas d'une guerre ou d'une élection suivie (vérifiée source par source) sert de contexte de fond.
-function ficheDeFond(lien) {
+export function ficheDeFond(lien) {
   const c = CONFLIT_PAR_ID[lien], e = ELECTION_PAR_ID[lien];
   if (!c && !e) return null;
   const nettoie = (t) => t.replace(/\s*\[\d+\]/g, "");
@@ -389,7 +389,7 @@ function ficheDeFond(lien) {
 }
 
 const NAVIGATEUR = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AtlasBot/1.0", accept: "text/html,application/xhtml+xml", "accept-language": "fr-FR,fr;q=0.9" };
-async function lireSources(liste, max) {
+export async function lireSources(liste, max) {
   const lus = [];
   for (const a of liste) {
     if (lus.length >= max) break;

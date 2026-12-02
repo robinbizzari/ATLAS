@@ -1,0 +1,121 @@
+// ATLAS — les articles du matin, préparés sur le serveur de Robin (pas de limite de calcul, plus de sources).
+// Lancé chaque matin par cron (voir installer.sh). Le site reste sur Cloudflare : ce programme lui envoie les articles.
+// Même règles que le circuit Cloudflare (src/pipeline.js, dont il réutilise le code), avec en plus :
+// plus de flux, jusqu'à 12 sources lues par sujet, et une étape de croisement des sources avant la rédaction.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
+  filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
+} from "../src/pipeline.js";
+import { FIL_PAR_ID, filPour } from "../src/contenu/fils.js";
+import { CONFLIT_PAR_ID } from "../src/contenu/conflits.js";
+import { ELECTION_PAR_ID } from "../src/contenu/elections.js";
+
+const ICI = path.dirname(fileURLToPath(import.meta.url));
+const conf = Object.fromEntries(fs.readFileSync(path.join(ICI, ".env"), "utf8").split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]));
+const SITE = conf.ATLAS_URL.replace(/\/$/, "");
+const appel = async (chemin, corps) => {
+  const r = await fetch(SITE + chemin, { method: corps ? "POST" : "GET", headers: { "x-atlas-cle": conf.SERVEUR_CLE, "content-type": "application/json" }, body: corps ? JSON.stringify(corps) : undefined });
+  if (!r.ok) throw new Error(`${chemin} : ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+};
+const env = {
+  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-2.5-flash", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-2.5-pro",
+  AI: { run: (modele, o) => appel("/api/serveur/ia", { messages: o.messages }) }, // la relecture reste faite par l'IA de Cloudflare (autre famille de modèle)
+};
+const index = JSON.parse(fs.readFileSync(path.join(ICI, "../public/data/index-pays.json"), "utf8"));
+const date = jourParis();
+let journal = "", publies = 0, dernierTitre = "";
+const note = async (ligne, etape = "serveur") => {
+  journal += `${new Date().toISOString().slice(11, 16)} UTC — ${ligne}\n`;
+  console.log(ligne);
+  await appel("/api/serveur/journal", { date, etape, journal, publies, titre: dernierTitre }).catch((e) => console.error("journal :", e.message));
+};
+
+// Flux supplémentaires (rubriques régionales), tous dans la liste blanche.
+const FLUX_PLUS = [
+  ["France 24", "https://www.france24.com/fr/afrique/rss"], ["France 24", "https://www.france24.com/fr/europe/rss"], ["France 24", "https://www.france24.com/fr/asie-pacifique/rss"],
+  ["RFI", "https://www.rfi.fr/fr/afrique/rss"], ["RFI", "https://www.rfi.fr/fr/moyen-orient/rss"],
+  ["Le Monde", "https://www.lemonde.fr/afrique/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/europe/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/asie-pacifique/rss_full.xml"],
+  ["Le Monde", "https://www.lemonde.fr/ameriques/rss_full.xml"], ["Le Monde", "https://www.lemonde.fr/proche-orient/rss_full.xml"],
+  ["Courrier international", "https://www.courrierinternational.com/feed/rubrique/geopolitique/rss.xml"],
+].map(([media, url]) => ({ media, url }));
+
+const promptCroisement = (sources, sujet) => `Tu prépares le travail d'un rédacteur d'Atlas sur : « ${sujet} ».
+Voici ses sources :
+${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
+
+Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
+{"faits_confirmes":[{"fait":"fait rapporté par au moins deux sources","sources":[n,n]}],"faits_isoles":[{"fait":"fait rapporté par une seule source","source":n}],
+"desaccords":[{"sujet":"...","versions":[{"version":"...","source":n}]}],"acteurs":["acteur : ce que les sources disent de ses intérêts [n]"],"angles":["mise en perspective possible d'après les analyses de fond [n]"]}`;
+
+async function traiter(sujet) {
+  const lus = await lireSources(sujet.articles, 12);
+  const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
+  if (medias.size < 2) return { statut: "rejete", raisons: [`${lus.length} article(s) lisible(s) sur ${sujet.articles.length} : il faut deux médias d'actualité.`] };
+  const fond = ficheDeFond(sujet.lien);
+  if (fond) lus.push(fond);
+  await note(`« ${sujet.sujet} » : ${lus.length} sources lues (${[...new Set(lus.map((x) => x.media))].join(", ")}).`);
+  const croisement = await gemini(env, promptCroisement(lus, sujet.sujet), 0.2).catch(() => null);
+  if (croisement) await note(`Croisement : ${(croisement.faits_confirmes || []).length} fait(s) confirmé(s) par plusieurs sources, ${(croisement.desaccords || []).length} désaccord(s).`);
+  let d = await redacteur(env, promptRedaction(lus, sujet, croisement), 0.4), corrige = false;
+  let p = filtrer(d, lus);
+  const verifier = async () => {
+    const affs = (d.affirmations || []).map((a) => { const t = lus[a.source - 1].texte, k = norm(t).indexOf(norm(a.extrait)); return { texte: a.texte, source: a.source, contexte: k >= 0 ? t.slice(Math.max(0, k - 300), k + norm(a.extrait).length + 300) : a.extrait }; });
+    const v = await verificatrice(env, promptVerif(tousTextes(d).join("\n"), affs, lus));
+    if (!Array.isArray(v.verdicts) || v.verdicts.length < Math.min(affs.length, 3)) throw new Error("réponse incomplète de la vérificatrice");
+    const sensible = FILS_SENSIBLES.includes(sujet.fil) || !!sujet.lien || /guerre|élection|scrutin|présidentielle|législatives|référendum/i.test(d.titre + " " + d.resume);
+    const pb = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => `Affirmation ${x.n} non soutenue : ${x.raison || ""}`),
+      ...(v.problemes || []).filter((x) => sensible || /bloq/i.test(x.gravite || "")).map((x) => x.description)];
+    return { v, sensible, pb };
+  };
+  let r = p.length ? null : await verifier();
+  if (p.length || r.pb.length) { // une seule correction
+    await note(`Correction demandée : ${(p.length ? p : r.pb).slice(0, 2).join(" ; ")}`);
+    d = await redacteur(env, promptCorrection(d, p.length ? p : r.pb, lus), 0.2); corrige = true;
+    p = filtrer(d, lus);
+    if (p.length) return { statut: "rejete", d, raisons: p };
+    r = await verifier();
+    if (r.pb.length) return { statut: "rejete", d, raisons: r.pb, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
+  }
+  return { statut: "publie", d, lus, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes || [], sensible: r.sensible, corrige } };
+}
+
+try {
+  await note("Début des articles du matin (serveur).");
+  const listes = await Promise.all([...FLUX, ...FLUX_PLUS].map(lireFlux));
+  const limite = Date.now() - 48 * 3600 * 1000, vus = new Set();
+  const articles = listes.flat().filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 220);
+  await note(`${articles.length} articles collectés auprès de ${new Set(articles.map((a) => a.media)).size} médias de la liste blanche.`);
+  const recents = await appel("/api/serveur/recents");
+  const c = await gemini(env, promptChoix(articles, recents), 0.4);
+  const sujets = (c.sujets || []).map((x) => {
+    const ids = [...new Set((x.articles || []).map(Number))].filter((i) => articles[i - 1]).slice(0, 10);
+    return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
+      pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), articles: ids.map((i) => articles[i - 1]) };
+  }).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
+  await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
+  for (const sujet of sujets) {
+    try {
+      const r = await traiter(sujet);
+      const titre = r.d?.titre || sujet.sujet;
+      if (r.statut === "publie") {
+        const contenu = { ...r.d, resume: String(r.d.resume).replace(/\s*\[\d+\]/g, ""), fil: sujet.fil, lien: sujet.lien, pays: sujet.pays, publie: date, chiffre: chiffreVerifie(r.d.chiffre, r.lus),
+          sources: r.lus.map((x, i) => ({ id: "s" + (i + 1), nom: x.titre, organisme: x.media, url: x.url, date, nature: x.analyse ? "Analyse de fond" : "Article d'actualité" })) };
+        const slug = `${date}-${String(titre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
+        const res = await appel("/api/serveur/article", { statut: "publie", slug, date, titre, fil: sujet.fil, sensible: r.verification.sensible, contenu, verification: r.verification });
+        publies++; dernierTitre = titre;
+        await note(`Publié : ${res.url}`);
+      } else {
+        await appel("/api/serveur/article", { statut: "rejete", slug: `rejet-${date}-${Date.now().toString(36)}`, date, titre, fil: sujet.fil, contenu: r.d || {}, verification: r.verification || null, raisons: r.raisons });
+        await note(`Non publié : « ${titre} » — ${r.raisons.slice(0, 2).join(" ; ")}`);
+      }
+    } catch (e) { await note(`Erreur sur « ${sujet.sujet} » : ${e.message}`); }
+  }
+  await note(`Fin : ${publies} article(s) publié(s).`, "termine");
+} catch (e) {
+  await note(`Erreur : ${e.message}`, "termine");
+  process.exitCode = 1;
+}

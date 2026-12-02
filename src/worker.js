@@ -3,7 +3,7 @@ import { page, html } from "./vues.js";
 import { pageDossier, trouverDossier, pageAujourdhui, pageArchives, pageFil } from "./dossier.js";
 import { pageRessources, pageRessource, pageGlossaire, pageAPropos, sitemap } from "./pages.js";
 import { api, pageAdmin } from "./admin.js";
-import { avancer } from "./pipeline.js";
+import { avancer, jourParis } from "./pipeline.js";
 import { pageMonde, pageConflit, pageElection } from "./monde.js";
 import { FICHES_ZONES } from "./contenu/zones.js";
 
@@ -53,6 +53,13 @@ export default {
   },
   // Tâche du matin : une étape de génération à chaque passage (voir wrangler.toml).
   async scheduled(event, env, ctx) {
+    // Si le serveur de Robin prépare les articles (dossier serveur/, vers 6 h 30), le Worker ne sert que de secours :
+    // il ne démarre qu'après 8 h (heure de Paris) et seulement si le serveur n'a rien fait aujourd'hui.
+    if (env.SERVEUR_CLE) {
+      const heure = +new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric" }).format(new Date());
+      const g = await env.DB.prepare("SELECT journal FROM generation WHERE date = ?").bind(jourParis()).first();
+      if (heure < 8 || (g && g.journal.includes("(serveur)"))) return;
+    }
     ctx.waitUntil(avancer(env, new URL(env.SITE_URL || "https://atlas.invalid")).catch((e) => console.error("génération", e)));
   },
 };

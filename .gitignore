@@ -6,3 +6,6 @@ outils/.vapid-private.json
 .dev.vars
 .wrangler-local.toml
 outils/.gemini-ok
+serveur/.env
+serveur/matin.log
+cle-serveur.txt

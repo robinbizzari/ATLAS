@@ -32,6 +32,30 @@ export async function api(request, env, url, ctx) {
     await env.DB.prepare("INSERT INTO signalements (page, message) VALUES (?, ?)").bind(pageSig, message).run();
     return json({ ok: true });
   }
+  // --- Le serveur de Robin (dossier serveur/) : clé partagée SERVEUR_CLE ---
+  if (url.pathname.startsWith("/api/serveur/")) {
+    if (!env.SERVEUR_CLE || !egal(request.headers.get("x-atlas-cle") || "", env.SERVEUR_CLE)) return json({ erreur: "Clé du serveur invalide." }, 401);
+    const b = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+    if (url.pathname === "/api/serveur/recents") return json((await env.DB.prepare("SELECT titre, date FROM dossiers WHERE statut = 'publie' ORDER BY date DESC, id DESC LIMIT 8").all()).results);
+    if (url.pathname === "/api/serveur/ia") { // relecture par une IA d'une autre famille (Workers AI), comme dans le circuit Cloudflare
+      const out = await env.AI.run(env.MODELE_VERIF || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: b.messages, max_tokens: 3000, temperature: 0 });
+      return json({ response: out?.response ?? out });
+    }
+    if (url.pathname === "/api/serveur/article") {
+      const slug = String(b.slug || "").replace(/[^a-z0-9-]/g, "").slice(0, 90);
+      if (!slug || !b.titre || !["publie", "rejete"].includes(b.statut)) return json({ erreur: "Article incomplet." }, 400);
+      await env.DB.prepare("INSERT INTO dossiers (slug, date, statut, titre, fil, sensible, contenu, verification, raisons, publie_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(slug) DO UPDATE SET statut = excluded.statut, contenu = excluded.contenu, verification = excluded.verification, raisons = excluded.raisons")
+        .bind(slug, b.date, b.statut, String(b.titre).slice(0, 200), b.fil || null, b.sensible ? 1 : 0, JSON.stringify(b.contenu || {}), JSON.stringify(b.verification || null), b.raisons ? JSON.stringify(b.raisons) : null).run();
+      return json({ ok: true, url: `/dossiers/${slug}` });
+    }
+    if (url.pathname === "/api/serveur/journal") {
+      await env.DB.prepare("INSERT INTO generation (date, etape, etat, journal, maj_le) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(date) DO UPDATE SET etape = excluded.etape, etat = excluded.etat, journal = excluded.journal, maj_le = excluded.maj_le")
+        .bind(b.date, b.etape || "serveur", JSON.stringify({ publies: b.publies || 0, titre: b.titre || "" }), String(b.journal || "").slice(-20000)).run();
+      if (b.etape === "termine") ctx?.waitUntil?.(notifier(env));
+      return json({ ok: true });
+    }
+    return json({ erreur: "Inconnu." }, 404);
+  }
   if (url.pathname === "/api/etat") { // lu par le téléphone à la réception d'une notification
     const g = await env.DB.prepare("SELECT etape, etat FROM generation WHERE date = ?").bind(jourParis()).first();
     const e = g ? JSON.parse(g.etat) : {};
