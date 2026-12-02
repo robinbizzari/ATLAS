@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sansBiais, enTete, ORIENTES,
+import { sansBiais, enTete, ORIENTES, cibleMots, motsArticle, promptDeveloppement,
   FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
   filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
 } from "../src/pipeline.js";
@@ -81,6 +81,13 @@ async function traiter(sujet) {
   const croisement = await gemini(env, promptCroisement(lus, sujet.sujet), 0.2).catch(() => null);
   if (croisement) await note(`Croisement : ${(croisement.faits_confirmes || []).length} fait(s) confirmé(s) par plusieurs sources, ${(croisement.desaccords || []).length} désaccord(s).`);
   let d = await redacteur(env, promptRedaction(lus, sujet, croisement), 0.4), corrige = false;
+  const cible = cibleMots(lus);
+  if (motsArticle(d) < cible * 0.7) { // trop court pour la matière : une passe de développement
+    await note(`Article trop court (${motsArticle(d)} mots pour ${cible} visés) : développement demandé.`);
+    const long = await redacteur(env, promptDeveloppement(d, lus, cible), 0.4).catch(() => null);
+    if (long?.sections?.length && motsArticle(long) > motsArticle(d)) d = long;
+  }
+  await note(`Rédaction : ${motsArticle(d)} mots.`);
   let p = filtrer(d, lus);
   const verifier = async () => {
     const affs = (d.affirmations || []).map((a) => { const t = lus[a.source - 1].texte, k = norm(t).indexOf(norm(a.extrait)); return { texte: a.texte, source: a.source, contexte: k >= 0 ? t.slice(Math.max(0, k - 300), k + norm(a.extrait).length + 300) : a.extrait }; });

@@ -147,6 +147,18 @@ Règles :
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
 Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"articles":[ids]}]}`;
 
+// Longueur visée selon la matière : environ 250 mots par source lue en entier, entre 1 000 et 2 400 mots (≈ 15 min au maximum).
+export const cibleMots = (sources) => Math.max(1000, Math.min(2400, 600 + 250 * sources.filter((x) => !x.court).length));
+export const motsArticle = (d) => [d.resume, ...(d.sections || []).flatMap((x) => x.paragraphes || [])].join(" ").split(/\s+/).filter(Boolean).length;
+export const promptDeveloppement = (d, sources, cible) => `Voici un article d'Atlas (JSON). Il fait ${motsArticle(d)} mots : c'est trop court pour la matière disponible. Réécris-le en entier pour atteindre au moins ${cible} mots.
+Développe à partir des sources UNIQUEMENT : le contexte historique et géographique, les positions et intérêts de chaque acteur, les chiffres, les déclarations, les conséquences régionales et mondiales, les désaccords entre sources. Ajoute des sections si nécessaire (3 à 7 au total, la dernière reste « Ce que les sources ne disent pas »). Aucune répétition, aucune phrase creuse, aucun fait absent des sources.
+Mêmes règles qu'avant : références [n] après chaque fait, chaque chiffre et chaque citation dans "affirmations" avec un extrait copié mot pour mot, ton neutre, pas de ligne de front. Même format JSON, tous les champs conservés.
+
+SOURCES :
+${sources.map(enTete).join("\n\n")}
+
+ARTICLE À DÉVELOPPER (JSON) :
+${JSON.stringify(d)}`;
 export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant, au niveau des pages Géopolitique du Monde ou du Monde diplomatique, lu par des lycéens et des candidats à Sciences Po.
 Rédige un article approfondi sur : « ${choix.sujet} ».
 
@@ -165,7 +177,7 @@ Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
 ${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}
 ${croisement ? `\nCROISEMENT DES SOURCES (préparé avant toi : appuie-toi d'abord sur les faits confirmés par plusieurs sources, et signale les désaccords)\n${JSON.stringify(croisement)}\n` : ""}
-LONGUEUR : adapte-la à ce que disent réellement les sources, entre 600 et 2 200 mots (5 à 15 minutes de lecture). Un sujet qui a peu de matière fait un article plus court : ne délaie jamais.
+LONGUEUR : vise ${cibleMots(sources)} mots environ (au moins ${Math.round(cibleMots(sources) * 0.85)}), soit 7 à 15 minutes de lecture. Cette longueur est calculée d'après la matière disponible : exploite vraiment les sources (contexte, histoire, géographie, acteurs, chiffres, déclarations, conséquences) au lieu de résumer. Ne délaie jamais par des répétitions ou des formules creuses.
 
 RÈGLES IMPÉRATIVES
 1. Aucun fait, chiffre, date, nom, citation ou relation géographique qui ne figure pas dans les sources. Pas de connaissances personnelles, même si tu es sûr.
