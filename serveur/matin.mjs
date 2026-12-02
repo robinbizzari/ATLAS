@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
+import { sansBiais,
   FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
   filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
 } from "../src/pipeline.js";
@@ -51,10 +51,13 @@ const FLUX_PLUS = [
   ["Le Temps", "https://www.letemps.ch/articles.rss"], ["Euronews", "https://fr.euronews.com/rss?level=theme&name=news"],
   ["Jeune Afrique", "https://www.jeuneafrique.com/feed/"], ["DW", "https://rss.dw.com/rdf/rss-fr-all"],
   ["Der Spiegel", "https://www.spiegel.de/international/index.rss"], ["Politico Europe", "https://www.politico.eu/feed/"],
+  ["RTS", "https://www.rts.ch/info/monde/?format=rss/news"], ["La Presse", "https://www.lapresse.ca/international/rss"],
+  ["Africanews", "https://fr.africanews.com/feed/rss"], ["RTBF", "https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml?source=internal"],
+  ["Daily Maverick", "https://www.dailymaverick.co.za/dmrss/"],
 ].map(([media, url]) => ({ media, url })).concat([
   // Analyses de fond : enrichissent l'article, ne comptent pas parmi les deux médias d'actualité.
   ["Le Grand Continent", "https://legrandcontinent.eu/fr/feed/"], ["ECFR", "https://ecfr.eu/feed/"], ["Crisis Group", "https://www.crisisgroup.org/rss.xml"],
-  ["The Diplomat", "https://thediplomat.com/feed/"], ["Foreign Policy", "https://foreignpolicy.com/feed/"],
+  ["The Diplomat", "https://thediplomat.com/feed/"], ["Foreign Policy", "https://foreignpolicy.com/feed/"], ["The Conversation", "https://theconversation.com/fr/articles.atom"],
 ].map(([media, url]) => ({ media, url, analyse: true })));
 
 const promptCroisement = (sources, sujet) => `Tu prépares le travail d'un rédacteur d'Atlas sur : « ${sujet} ».
@@ -110,7 +113,7 @@ try {
     const ids = [...new Set((x.articles || []).map(Number))].filter((i) => articles[i - 1]).slice(0, 10);
     return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
       pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), articles: ids.map((i) => articles[i - 1]) };
-  }).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
+  }).map((x) => ({ ...x, articles: sansBiais(x, x.articles) })).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
   await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
   for (const sujet of sujets) {
     try {

@@ -24,3 +24,11 @@ assert(chiffreVerifie({ valeur: "79", unite: "%", phrase: "p", source: 1, extrai
 assert(!chiffreVerifie({ valeur: "81", unite: "%", phrase: "p", source: 1, extrait: "La participation a atteint 79 %" }, S2));
 assert(!chiffreVerifie({ valeur: "79", unite: "%", phrase: "p", source: 1, extrait: "La participation a atteint 79 % lundi" }, S2));
 console.log("chiffre du jour : OK");
+// Al Jazeera écartée sur le Proche-Orient et le Golfe, gardée ailleurs
+{
+  const { sansBiais } = await import("../src/pipeline.js");
+  const arts = [{ media: "Al Jazeera" }, { media: "Le Monde" }];
+  if (sansBiais({ sujet: "Gaza : nouvelle trêve" }, arts).length !== 1) throw new Error("Al Jazeera aurait dû être écartée");
+  if (sansBiais({ sujet: "Élection au Chili" }, arts).length !== 2) throw new Error("Al Jazeera aurait dû rester");
+  console.log("Al Jazeera : OK");
+}

@@ -22,13 +22,16 @@ export const FLUX = [
 ];
 // Liste blanche (domaines). C = actualité ; A et B servent aux ressources et aux sources de fond.
 export const LISTE_BLANCHE = {
-  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "aljazeera.com", "radio-canada.ca", "letemps.ch", "euronews.com", "jeuneafrique.com", "dw.com", "spiegel.de", "politico.eu", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
+  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "aljazeera.com", "radio-canada.ca", "letemps.ch", "euronews.com", "jeuneafrique.com", "dw.com", "spiegel.de", "politico.eu", "rts.ch", "lapresse.ca", "africanews.com", "rtbf.be", "dailymaverick.co.za", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
   A: ["insee.fr", "ined.fr", "banque-france.fr", "ec.europa.eu", "un.org", "worldbank.org", "banquemondiale.org", "imf.org", "oecd.org", "iea.org", "ipcc.ch", "meteofrance.com", "meteofrance.fr", "brgm.fr"],
-  B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr", "legrandcontinent.eu", "ecfr.eu", "crisisgroup.org", "thediplomat.com", "foreignpolicy.com"],
+  B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr", "legrandcontinent.eu", "ecfr.eu", "crisisgroup.org", "thediplomat.com", "foreignpolicy.com", "theconversation.com"],
 };
 export const domaineAutorise = (u) => {
   try { const h = new URL(u).hostname.replace(/^www\./, ""); return Object.values(LISTE_BLANCHE).flat().some((d) => h === d || h.endsWith("." + d)); } catch { return false; }
 };
+// Al Jazeera (financée par l'État qatari) n'est pas utilisée sur le Golfe et le Proche-Orient, où elle n'est pas neutre.
+const HORS_AJ = /isra[eë]l|gaza|palestin|cisjordanie|hamas|hezbollah|liban|iran|golfe|qatar|arabie|saoudi|[ée]mirats|y[ée]men|houthi|syrie|irak|bahre[iï]n|kowe[iï]t|oman/i;
+export const sansBiais = (sujet, articles) => articles.filter((a) => !(a.media === "Al Jazeera" && (HORS_AJ.test(sujet.sujet || "") || ["proche-orient", "iran-golfe"].includes(sujet.fil))));
 export const FILS_SENSIBLES = ["proche-orient", "ukraine", "iran-golfe", "sahel"];
 const MODELE_VERIF = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -49,9 +52,11 @@ export async function lireFlux(f) {
     const r = await fetch(f.url, { headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)", accept: "application/rss+xml,application/xml" }, cf: { cacheTtl: 600 } });
     if (!r.ok) return [];
     const xml = (await r.text()).slice(0, 120000); // ponytail: limite de calcul de l'offre gratuite (10 ms) : on ne lit que le début du flux
-    return (xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).slice(0, 25).map((it) => ({
-      media: f.media, analyse: !!f.analyse, titre: balise(it, "title").slice(0, 250), url: balise(it, "link").slice(0, 400),
-      resume: balise(it, "description").slice(0, 400), date: Date.parse(balise(it, "pubDate")) || 0,
+    // RSS (<item>) ou Atom (<entry>, lien dans href)
+    return (xml.match(/<(item|entry)[\s>][\s\S]*?<\/(item|entry)>/gi) || []).slice(0, 25).map((it) => ({
+      media: f.media, analyse: !!f.analyse, titre: balise(it, "title").slice(0, 250),
+      url: (balise(it, "link") || (it.match(/<link[^>]*href="([^"]+)"/i) || [])[1] || "").slice(0, 400),
+      resume: (balise(it, "description") || balise(it, "summary")).slice(0, 400), date: Date.parse(balise(it, "pubDate") || balise(it, "updated") || balise(it, "published")) || 0,
     })).filter((a) => a.titre && domaineAutorise(a.url));
   } catch { return []; }
 }
@@ -299,7 +304,7 @@ const ETAPES = {
       const ids = [...new Set((x.articles || []).map(Number))].filter((i) => g.e.articles[i - 1]).slice(0, 7);
       return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
         pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), articles: ids.map((i) => g.e.articles[i - 1]) };
-    }).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
+    }).map((x) => ({ ...x, articles: sansBiais(x, x.articles) })).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
     if (!sujets.length) throw new Error("aucun sujet couvert par deux médias différents");
     g.e = { sujets, i: 0, publies: 0, recents: g.e.recents };
     await sauver(env, g, "lecture", `${sujets.length} sujet(s) retenu(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
