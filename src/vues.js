@@ -26,15 +26,15 @@ export function compact(v) {
 
 const ICONES = {
   aujourdhui: '<path d="M4 5h16v14H4z M4 9h16 M8 3v4 M16 3v4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  explorer: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17 M12 3.5c3 3 3 14 0 17 M12 3.5c-3 3-3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.3"/>',
-  comparer: '<path d="M5 20V10 M10 20V4 M15 20v-7 M20 20V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  dossiers: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z M17 9h3v8a2 2 0 0 1-2 2 M7 9h7 M7 12h7 M7 15h4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   ressources: '<path d="M5 4h10l4 4v12H5z M15 4v4h4 M8 12h8 M8 16h6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  monde: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17 M12 3.5c3 3 3 14 0 17 M12 3.5c-3 3-3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.3"/>',
 };
-const RUBRIQUES = [["aujourdhui", "/", "Aujourd'hui"], ["explorer", "/explorer", "Explorer"], ["comparer", "/comparer", "Comparer"], ["ressources", "/ressources", "Comprendre"]];
+const RUBRIQUES = [["aujourdhui", "/", "Aujourd'hui"], ["dossiers", "/dossiers", "Articles"], ["ressources", "/ressources", "Comprendre"], ["monde", "/monde", "Le monde"]];
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#1c3a5e" stroke-width="1.6"/><path d="M2 12h20 M12 2c4 4 4 16 0 20 M12 2c-4 4-4 16 0 20" fill="none" stroke="#1c3a5e" stroke-width="1.1"/><circle cx="15.5" cy="9" r="1.8" fill="#a8681a"/></svg>';
 
 export function page({ titre, description = "", rubrique = "", corps, plein = false, canonical = "", image = "", tete = "", site = "" }) {
-  const t = titre ? `${titre} — Atlas` : "Atlas — Comprendre le monde, une carte à la fois";
+  const t = titre ? `${titre} — Atlas` : "Atlas — Le journal pour comprendre le monde";
   const nav = (cls, icones) => RUBRIQUES.map(([id, href, lib]) =>
     `<a href="${href}"${id === rubrique ? ' aria-current="page"' : ""}>${icones ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[id]}</svg>` : ""}${lib}</a>`).join("");
   const url = site && canonical ? site + canonical : "";
@@ -61,7 +61,7 @@ ${tete}
 <nav class="nav-liens" aria-label="Rubriques">${nav("", false)}</nav>
 <div class="nav-droite"><a href="/glossaire">Glossaire</a></div></header>
 <main id="contenu">${corps}</main>
-${plein ? "" : `<footer class="pied">Atlas — Comprendre le monde, une carte à la fois. Données : Banque mondiale, Natural Earth (domaine public), organismes cités sur chaque page. Frontières : tracé reconnu par la France ; zones contestées hachurées. <a href="/a-propos">Méthode et sources</a></footer>`}
+${plein ? "" : `<footer class="pied">Atlas — le journal pour comprendre le monde. Chaque article cite ses sources ; les articles automatiques sont préparés et vérifiés par IA. <a href="/a-propos">Méthode et sources</a> · <a href="/glossaire">Glossaire</a></footer>`}
 <nav class="nav-bas" aria-label="Rubriques">${nav("", true)}</nav>
 </body></html>`;
 }

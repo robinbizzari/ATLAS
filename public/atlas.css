@@ -360,3 +360,26 @@ select, input, textarea { max-width: 100%; box-sizing: border-box; }
 .cartes-guerres a { border-top: 3px solid #7a1f1f; }
 .actu .dossier-corps h2 { font-size: 1.25rem; margin-top: 1.4em; }
 @media (max-width: 760px) { .chiffre-actu { float: none; width: auto; margin: 0 0 16px; } }
+
+/* ---------- Le journal ---------- */
+.une-journal { background: radial-gradient(ellipse at 80% 20%, #2d5a8a 0%, #1c3a5e 50%, #0f2238 100%); color: #fff; }
+.une-interieur { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 64px) 24px clamp(32px, 6vw, 60px); box-sizing: border-box; }
+.une-titre { display: block; max-width: 820px; color: #fff; text-decoration: none; margin-top: 14px; animation: monte .7s ease-out both; }
+.une-titre .theme { color: #f0c98f; }
+.une-titre h1 { font: 500 clamp(2rem, 5.2vw, 3.6rem)/1.08 var(--titre); margin: .25em 0 .3em; color: #fff; }
+.une-question { font: italic 400 clamp(1.1rem, 2.2vw, 1.35rem)/1.45 var(--titre); color: #d8e2ec; margin: 0 0 .8em; }
+.une-titre > p { font-size: 1.05rem; line-height: 1.6; color: #e6edf4; max-width: 680px; }
+.une-titre .btn-plein { background: #fff; color: var(--bleu); border-color: #fff; margin-top: 8px; }
+.une-titre:hover h1 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.cartes-articles { list-style: none; padding: 0; display: grid; gap: 12px; }
+.cartes-articles-grille { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.cartes-articles a { display: flex; flex-direction: column; gap: 6px; height: 100%; box-sizing: border-box; padding: 16px 18px; background: #fff; border: 1px solid var(--trait); border-radius: var(--r); text-decoration: none; color: var(--encre); transition: transform .18s ease, box-shadow .18s ease; }
+.cartes-articles a:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(26,29,33,.09); }
+.cartes-articles b { font: 600 1.15rem/1.3 var(--titre); }
+.cartes-articles span:not(.theme) { font-size: .92rem; color: var(--encre-2); line-height: 1.5; }
+.cartes-articles small { font-size: .76rem; color: var(--gris); }
+.cartes-elections a { border-top: 3px solid #6b3fa0; }
+.fiche-comprendre h2 { margin-top: 1.5em; }
+.dossier .toc { margin-top: 1.4em; }
+@media (max-width: 760px) { .une-interieur { padding-left: 18px; padding-right: 18px; } }
+.toc ol { list-style: none; padding-left: 0; }

@@ -1,6 +1,6 @@
 # Atlas
 
-Site de géographie et de géopolitique : carte du monde interactive, fiches pays sourcées, territoires contestés, dossier du jour automatique vérifié, ressources, glossaire. Tout est gratuit (Cloudflare Workers, D1, Workers AI, Gemini en offre gratuite).
+Journal de géopolitique : chaque jour jusqu'à trois articles approfondis (5 à 15 minutes), sourcés et vérifiés automatiquement ; des fiches « Comprendre » (institutions, notions, territoires contestés) ; les guerres en cours et les élections à suivre ; un glossaire. La carte, les fiches pays et le comparateur ont été retirés en décembre 2026. Tout est gratuit (Cloudflare Workers, D1, Workers AI, Gemini en offre gratuite).
 
 ## Mettre en ligne
 

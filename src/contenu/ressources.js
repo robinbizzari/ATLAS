@@ -1,6 +1,8 @@
-// Ressources permanentes (bibliothèque). Une seule profondeur de lecture, toutes sourcées.
+// « Comprendre » : bibliothèque permanente, toutes les fiches sont sourcées.
 const GC = "https://geoconfluences.ens-lyon.fr/glossaire/";
 const lien = (t, u, o) => ({ t, u, o });
+import { NOTIONS } from "./notions.js";
+import { FICHES_ZONES } from "./zones.js";
 
 export const RESSOURCES = [
   {
@@ -16,7 +18,7 @@ export const RESSOURCES = [
 <p>La croissance économique est l'augmentation du PIB d'un territoire dans le temps. C'est un indicateur économique, pas une mesure du progrès humain : sa pertinence est contestée depuis longtemps pour rendre compte du développement.</p>
 <h2>Lire les chiffres d'Atlas</h2>
 <p>Sur Atlas, le PIB et le PIB par habitant viennent de la Banque mondiale, en <b>dollars courants</b> : ils ne corrigent ni l'inflation ni les écarts de prix entre pays. Une hausse peut donc venir en partie de la hausse des prix ou du taux de change. Chaque valeur est affichée avec son année.</p>
-<div class="encadre"><b>À vous de jouer</b><p>Ouvrez la carte avec la couche « PIB par habitant », puis comparez deux pays dans l'espace Comparer : regardez si leurs années de référence sont les mêmes.</p><p><a class="btn" href="/explorer">Ouvrir la carte</a> <a class="btn" href="/comparer?pays=FRA,IRN,SAU&ind=pibh">Comparer France, Iran et Arabie saoudite</a></p></div>`,
+<div class="encadre"><b>Un réflexe</b><p>Quand deux articles comparent le PIB de deux pays, vérifiez que les chiffres portent sur la même année et la même unité (dollars courants ou constants) : sinon, la comparaison ne vaut rien.</p></div>`,
     sources: [lien("Produit intérieur brut (PIB)", GC + "produit-interieur-brut-pib", "Géoconfluences"), lien("Croissance économique", GC + "croissance-economique", "Géoconfluences"), lien("PIB par habitant ($ US courants)", "https://donnees.banquemondiale.org/indicateur/NY.GDP.PCAP.CD", "Banque mondiale")],
     liees: ["les-hydrocarbures"], dossiers: ["detroit-d-ormuz"],
   },
@@ -75,4 +77,10 @@ export const RESSOURCES = [
     liees: ["comprendre-le-pib", "les-detroits-strategiques"], dossiers: ["detroit-d-ormuz"],
   },
 ];
+// Notions clés et territoires contestés rejoignent la même bibliothèque « Comprendre ».
+RESSOURCES.push(...NOTIONS, ...Object.values(FICHES_ZONES).map((z) => ({
+  slug: `territoire-${z.id}`, titre: z.titre, categorie: "Territoires contestés", zone: true,
+  intro: z.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().split(/(?<=\.)\s/)[0].slice(0, 220),
+  html: z.html, sources: [], liees: [], dossiers: [],
+})));
 export const RESSOURCE_PAR_SLUG = Object.fromEntries(RESSOURCES.map((r) => [r.slug, r]));

@@ -1,7 +1,6 @@
 // Administration (mot de passe en secret Cloudflare ADMIN_PASSWORD), signalements et API.
 import { esc, page, html } from "./vues.js";
 import { avancer, demarrer, jourParis, notifier } from "./pipeline.js";
-import { actualite } from "./actu.js";
 
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -33,11 +32,10 @@ export async function api(request, env, url, ctx) {
     await env.DB.prepare("INSERT INTO signalements (page, message) VALUES (?, ?)").bind(pageSig, message).run();
     return json({ ok: true });
   }
-  if (url.pathname === "/api/actu") return new Response(JSON.stringify(await actualite(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
   if (url.pathname === "/api/etat") { // lu par le téléphone à la réception d'une notification
     const g = await env.DB.prepare("SELECT etape, etat FROM generation WHERE date = ?").bind(jourParis()).first();
     const e = g ? JSON.parse(g.etat) : {};
-    return json(g?.etape === "termine" ? (e.slug ? { titre: "Dossier du jour publié", corps: e.titre, url: "/dossiers/" + e.slug } : { titre: "Dossier du jour non publié", corps: "La vérification a échoué : le dossier de la veille reste à la une. Voir pourquoi dans l'admin.", url: "/admin" }) : { titre: "Atlas", corps: "Génération en cours.", url: "/admin" });
+    return json(g?.etape === "termine" ? (e.publies ? { titre: `${e.publies} article(s) publié(s) ce matin`, corps: e.titre || "Les articles du jour sont en ligne.", url: "/" } : { titre: "Aucun article publié ce matin", corps: "La vérification a refusé les articles du jour. Voir pourquoi dans l'admin.", url: "/admin" }) : { titre: "Atlas", corps: "Génération en cours.", url: "/admin" });
   }
   // --- Routes réservées à l'administration ---
   if (url.pathname === "/api/admin/connexion" && request.method === "POST") {
@@ -57,7 +55,6 @@ export async function api(request, env, url, ctx) {
     await env.DB.prepare("UPDATE dossiers SET statut = ? WHERE id = ? AND statut IN ('publie', 'depublie')").bind(statut, +b.id).run();
     return json({ ok: true });
   }
-  if (url.pathname === "/api/admin/point") { await env.DB.prepare("UPDATE actus SET statut = ? WHERE slug = ?").bind(b.statut === "publie" ? "publie" : "retire", String(b.id)).run(); return json({ ok: true }); }
   if (url.pathname === "/api/admin/signalement") { await env.DB.prepare("UPDATE signalements SET traite = 1 WHERE id = ?").bind(+b.id).run(); return json({ ok: true }); }
   if (url.pathname === "/api/admin/relancer") { await demarrer(env, jourParis(), true); return json({ ok: true }); }
   if (url.pathname === "/api/admin/avancer") { const g = await avancer(env, url); return json({ etape: g.etape, journal: g.journal }); }
@@ -80,7 +77,6 @@ export async function pageAdmin(request, env, url) {
   }
   const dossiers = (await env.DB.prepare("SELECT id, slug, date, statut, titre, fil, sensible, raisons, verification FROM dossiers ORDER BY date DESC, id DESC LIMIT 60").all()).results;
   const sigs = (await env.DB.prepare("SELECT * FROM signalements ORDER BY traite, id DESC LIMIT 50").all()).results;
-  const points = (await env.DB.prepare("SELECT slug, iso, date, titre, type, statut FROM actus ORDER BY date DESC, id DESC LIMIT 60").all()).results;
   const gen = await env.DB.prepare("SELECT * FROM generation WHERE date = ?").bind(jourParis()).first();
   const ligne = (d) => {
     const raisons = d.raisons ? JSON.parse(d.raisons) : [];
@@ -95,11 +91,10 @@ ${verif?.verdicts ? `<details><summary>Rapport de vérification</summary><ul>${v
 <section><h2>Génération du jour (${jourParis()})</h2>
 <p>Étape : <b id="etape">${esc(gen?.etape || "pas encore démarrée")}</b></p>
 <pre id="journal" class="journal">${esc(gen?.journal || "La génération démarre automatiquement chaque matin entre 5 h et 8 h (heure de Paris).")}</pre>
-<p><button class="btn btn-plein" id="continuer">Continuer la génération</button> <button class="btn" id="relancer">Tout recommencer</button> <span class="discret">Le dossier déjà publié aujourd'hui reste en ligne tant qu'un nouveau n'est pas validé.</span></p></section>
+<p><button class="btn btn-plein" id="continuer">Continuer la génération</button> <button class="btn" id="relancer">Tout recommencer</button> <span class="discret">Jusqu'à trois articles par jour ; ceux déjà publiés restent en ligne.</span></p></section>
 <section><h2>Notifications</h2><p><button class="btn" id="push">Recevoir les notifications sur cet appareil</button> <button class="btn" id="test-push">Envoyer une notification de test</button> <span id="etat-push" class="discret"></span></p><p class="discret">Sur iPhone : ajoutez d'abord Atlas à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez /admin depuis l'icône.</p></section>
 <section><h2>Signalements</h2>${sigs.length ? `<table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Page et message</th><th></th></tr></thead><tbody>${sigs.map((s) => `<tr${s.traite ? ' class="traite"' : ""}><td>${esc(s.cree_le.slice(0, 16))}</td><td style="text-align:left"><a href="${esc(s.page)}">${esc(s.page)}</a><br>${esc(s.message)}</td><td>${s.traite ? "Traité" : `<button class="btn" data-action="signalement" data-id="${s.id}">Marquer traité</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="discret">Aucun signalement.</p>`}</section>
-<section><h2>Actus courtes</h2>${points.length ? `<table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Pays et titre</th><th>Statut</th><th></th></tr></thead><tbody>${points.map((p) => `<tr><td>${esc(p.date)}</td><td style="text-align:left">${esc(p.iso || "")} · ${p.statut === "publie" ? `<a href="/actus/${esc(p.slug)}">${esc(p.titre)}</a>` : esc(p.titre)} <span class="discret">${esc(p.type)}</span></td><td><span class="statut statut-${p.statut === "publie" ? "publie" : "rejete"}">${p.statut === "publie" ? "Publié" : "Retiré"}</span></td><td><button class="btn" data-action="point" data-id="${esc(p.slug)}" data-statut="${p.statut === "publie" ? "retire" : "publie"}">${p.statut === "publie" ? "Retirer" : "Republier"}</button></td></tr>`).join("")}</tbody></table>` : `<p class="discret">Aucune actu pour l'instant : jusqu'à huit sont rédigées chaque matin après le dossier.</p>`}</section>
-<section><h2>Dossiers</h2><table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Titre</th><th>Statut</th><th></th></tr></thead><tbody>${dossiers.map(ligne).join("") || `<tr><td colspan="4" class="discret">Aucun dossier automatique pour l'instant. Le dossier Ormuz est intégré au site.</td></tr>`}</tbody></table></section>
+<section><h2>Articles</h2><table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Titre</th><th>Statut</th><th></th></tr></thead><tbody>${dossiers.map(ligne).join("") || `<tr><td colspan="4" class="discret">Aucun article automatique pour l'instant. L'article sur Ormuz est intégré au site.</td></tr>`}</tbody></table></section>
 </div>
 <script>window.VAPID_PUBLIC=${JSON.stringify(env.VAPID_PUBLIC || "")};</script><script src="/admin.js" defer></script>`;
   return html(page({ titre: "Administration", corps }), 200, { "cache-control": "no-store", "x-robots-tag": "noindex" });
