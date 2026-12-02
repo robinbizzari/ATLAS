@@ -22,7 +22,7 @@ const appel = async (chemin, corps) => {
   return r.json();
 };
 const env = {
-  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-2.5-flash", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-2.5-pro",
+  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-3-flash-preview", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-3-flash-preview",
   AI: { run: (modele, o) => appel("/api/serveur/ia", { messages: o.messages }) }, // la relecture reste faite par l'IA de Cloudflare (autre famille de modèle)
 };
 const index = JSON.parse(fs.readFileSync(path.join(ICI, "../public/data/index-pays.json"), "utf8"));
