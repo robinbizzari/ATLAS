@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
-# Installe les articles du matin d'Atlas sur ce serveur (Linux).
+# Installe les articles du matin d'Atlas sur ce serveur (Linux). Fonctionne sans droits d'administrateur.
 # Usage : bash installer.sh <adresse du site> <clé du serveur> <clé Gemini>
 set -e
 cd "$(dirname "$0")"
 if [ $# -lt 3 ]; then echo "Usage : bash installer.sh <adresse du site> <clé du serveur> <clé Gemini>"; exit 1; fi
-if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
-  echo "Node.js 18 ou plus est nécessaire. Installation…"
-  if command -v apt-get >/dev/null; then curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs
-  else echo "Installe Node.js 22 (https://nodejs.org) puis relance ce script."; exit 1; fi
+# Node.js 18+ : celui du système s'il convient, sinon une copie dans ~/.local/node (aucun besoin de sudo).
+NODE="$(command -v node || true)"
+if [ -z "$NODE" ] || [ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+  NODE="$HOME/.local/node/bin/node"
+  if [ ! -x "$NODE" ]; then
+    case "$(uname -m)" in x86_64) ARCH=x64 ;; aarch64|arm64) ARCH=arm64 ;; *) echo "Processeur non pris en charge : $(uname -m)"; exit 1 ;; esac
+    echo "Installation de Node.js dans ~/.local/node (sans sudo)…"
+    mkdir -p "$HOME/.local/node"
+    curl -fsSL "https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-$ARCH.tar.xz" | tar -xJ -C "$HOME/.local/node" --strip-components=1
+  fi
 fi
+echo "Node.js : $("$NODE" --version)"
 umask 077
 printf 'ATLAS_URL=%s\nSERVEUR_CLE=%s\nGEMINI_API_KEY=%s\n' "$1" "$2" "$3" > .env
 DOSSIER="$(cd .. && pwd)"
-LIGNE="30 6 * * * cd $DOSSIER && git pull -q && /usr/bin/env node serveur/matin.mjs >> serveur/matin.log 2>&1"
+LIGNE="30 6 * * * cd $DOSSIER && git pull -q && $NODE serveur/matin.mjs >> serveur/matin.log 2>&1"
 ( crontab -l 2>/dev/null | grep -v "serveur/matin.mjs" ; echo "CRON_TZ=Europe/Paris"; echo "$LIGNE" ) | awk '!(/^CRON_TZ=/ && seen++)' | crontab -
 echo "✓ Installé : les articles seront préparés chaque matin à 6 h 30 (heure de Paris)."
 echo "Premier essai maintenant (plusieurs minutes)…"
-node matin.mjs
+"$NODE" matin.mjs
