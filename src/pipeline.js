@@ -16,6 +16,9 @@ export const FLUX = [
   // ponytail: Les Échos refuse les robots sur son flux (403) ; ses articles restent acceptés comme sources s'ils sont lisibles.
   { media: "Le Figaro", url: "https://www.lefigaro.fr/rss/figaro_international.xml" },
   { media: "Courrier international", url: "https://www.courrierinternational.com/feed/all/rss.xml" },
+  // Analyses de fond (liste B) : elles enrichissent un article mais ne comptent pas parmi les deux médias d'actualité exigés.
+  { media: "Diploweb", url: "https://www.diploweb.com/spip.php?page=backend", analyse: true },
+  { media: "IRIS", url: "https://www.iris-france.org/feed/", analyse: true },
 ];
 // Liste blanche (domaines). C = actualité ; A et B servent aux ressources et aux sources de fond.
 export const LISTE_BLANCHE = {
@@ -47,7 +50,7 @@ async function lireFlux(f) {
     if (!r.ok) return [];
     const xml = (await r.text()).slice(0, 120000); // ponytail: limite de calcul de l'offre gratuite (10 ms) : on ne lit que le début du flux
     return (xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).slice(0, 25).map((it) => ({
-      media: f.media, titre: balise(it, "title").slice(0, 250), url: balise(it, "link").slice(0, 400),
+      media: f.media, analyse: !!f.analyse, titre: balise(it, "title").slice(0, 250), url: balise(it, "link").slice(0, 400),
       resume: balise(it, "description").slice(0, 400), date: Date.parse(balise(it, "pubDate")) || 0,
     })).filter((a) => a.titre && domaineAutorise(a.url));
   } catch { return []; }
@@ -70,9 +73,15 @@ function jsonSouple(t) {
   if (a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
   throw new Error("réponse IA illisible");
 }
-async function gemini(env, prompt, temperature = 0.3) {
+// Rédaction : le modèle le plus fort disponible gratuitement, avec repli sur le modèle rapide si le quota est atteint.
+async function redacteur(env, prompt, temperature) {
+  const fort = env.GEMINI_MODEL_REDACTION || "gemini-2.5-pro";
+  if (fort !== env.GEMINI_MODEL) { try { return await gemini(env, prompt, temperature, fort); } catch (e) { console.error("modèle de rédaction indisponible, repli", e.message); } }
+  return gemini(env, prompt, temperature);
+}
+async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL) {
   if (!env.GEMINI_API_KEY) throw new Error("clé Gemini absente");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`, {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
     method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
   });
@@ -92,11 +101,11 @@ async function verificatrice(env, prompt) {
 // ---------- Prompts ----------
 const promptChoix = (articles, recents) => `Tu es rédacteur en chef d'Atlas, un journal de géopolitique pour lycéens et candidats à Sciences Po.
 Voici des articles des dernières 48 heures (id, média, titre, résumé) :
-${articles.map((a, i) => `${i + 1}. [${a.media}] ${a.titre} — ${a.resume}`).join("\n")}
+${articles.map((a, i) => `${i + 1}. [${a.media}${a.analyse ? ", analyse de fond" : ""}] ${a.titre} — ${a.resume}`).join("\n")}
 
 Choisis jusqu'à TROIS sujets pour les articles approfondis du jour, du plus important au moins important.
 Règles :
-- Chaque sujet est traité par au moins DEUX médias différents de la liste : donne 3 à 6 identifiants d'articles d'au moins deux médias.
+- Chaque sujet est traité par au moins DEUX médias d'actualité différents : donne 3 à 7 identifiants d'articles d'au moins deux médias. Ajoute aussi les analyses de fond (Diploweb, IRIS) qui éclairent vraiment le sujet, s'il y en a.
 - Importance internationale et intérêt pédagogique (programmes d'histoire-géographie et de HGGSP, culture géopolitique).
 - Interdit : sport, faits divers, people, culture, insolite, météo, politique intérieure française.
 - Trois sujets bien distincts (régions ou thèmes différents).
@@ -105,8 +114,16 @@ Règles :
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
 Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"articles":[ids]}]}`;
 
-const promptRedaction = (sources, choix) => `Tu es rédacteur d'Atlas, un journal sérieux de géopolitique (niveau lycée et plus, préparation à Sciences Po). Tu écris comme un bon journaliste : précis, clair, vivant, sans jargon inutile.
+const promptRedaction = (sources, choix) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant, au niveau des pages Géopolitique du Monde ou du Monde diplomatique, lu par des lycéens et des candidats à Sciences Po.
 Rédige un article approfondi sur : « ${choix.sujet} ».
+
+CE QUI FAIT UN BON ARTICLE ATLAS
+- Une attaque concrète qui fait voir l'enjeu (un lieu, un chiffre, un paradoxe), puis l'annonce claire de ce que l'article explique.
+- Les faits du moment, puis leur mise en perspective : l'histoire, la géographie (échelles locale, régionale, mondiale), les ressources, les rapports de force.
+- Les acteurs avec leurs intérêts, leurs objectifs déclarés et leurs contraintes ; les points de vue divergents, attribués à ceux qui les portent.
+- Des intertitres qui disent quelque chose (pas « Contexte », mais une idée). Des paragraphes denses, des phrases variées, aucune formule creuse (« dans un contexte de », « il convient de noter »).
+- Les analyses de fond (Diploweb, IRIS, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents.
+Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le détroit d'Ormuz est presque invisible. Il commande pourtant l'accès à l'un des espaces les plus riches en hydrocarbures de la planète [...]. Pour les pays riverains du golfe Persique, Ormuz est la seule sortie vers l'océan. »
 
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
 ${sources.map((s, i) => `=== [${i + 1}] ${s.media} — ${s.titre}\n${s.texte}`).join("\n\n")}
@@ -254,7 +271,7 @@ const ETAPES = {
     const listes = await Promise.all(FLUX.map(lireFlux));
     const limite = Date.now() - 48 * 3600 * 1000;
     const vus = new Set();
-    const articles = listes.flat().filter((a) => (!a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 110);
+    const articles = listes.flat().filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 130);
     const medias = new Set(articles.map((a) => a.media));
     if (articles.length < 10 || medias.size < 2) throw new Error(`trop peu d'articles récupérés (${articles.length}, ${medias.size} médias)`);
     const recents = (await env.DB.prepare("SELECT titre, fil, contenu FROM dossiers WHERE statut = 'publie' ORDER BY date DESC LIMIT 3").all()).results
@@ -266,10 +283,10 @@ const ETAPES = {
     const c = await gemini(env, promptChoix(g.e.articles, g.e.recents), 0.4);
     const index = await donnee(env, url, "/data/index-pays.json");
     const sujets = (c.sujets || []).map((x) => {
-      const ids = [...new Set((x.articles || []).map(Number))].filter((i) => g.e.articles[i - 1]).slice(0, 6);
+      const ids = [...new Set((x.articles || []).map(Number))].filter((i) => g.e.articles[i - 1]).slice(0, 7);
       return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
         pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), articles: ids.map((i) => g.e.articles[i - 1]) };
-    }).filter((x) => x.sujet && new Set(x.articles.map((a) => a.media)).size >= 2).slice(0, 3);
+    }).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
     if (!sujets.length) throw new Error("aucun sujet couvert par deux médias différents");
     g.e = { sujets, i: 0, publies: 0, recents: g.e.recents };
     await sauver(env, g, "lecture", `${sujets.length} sujet(s) retenu(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
@@ -277,8 +294,10 @@ const ETAPES = {
   async lecture(env, url, g) {
     const sujet = g.e.sujets[g.e.i];
     g.e.choix = sujet; delete g.e.dossier; delete g.e.corrige; delete g.e.verification; delete g.e.raisons; delete g.e.problemes;
-    const lus = await lireSources(sujet.articles, 4);
-    const medias = new Set(lus.map((x) => x.media));
+    const lus = await lireSources(sujet.articles, 6);
+    const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
+    const fond = ficheDeFond(sujet.lien);
+    if (fond && medias.size >= 2) lus.push(fond);
     if (lus.length < 2 || medias.size < 2) {
       g.e.raisons = [`Sujet « ${sujet.sujet} » : ${lus.length} article(s) lisible(s) sur ${sujet.articles.length} (articles payants ou bloqués aux robots). Il en faut deux, de deux médias.`];
       await sauver(env, g, "abandon", g.e.raisons[0]);
@@ -288,14 +307,14 @@ const ETAPES = {
     await sauver(env, g, "redaction", `« ${sujet.sujet} » : ${lus.length} articles lus intégralement (${[...medias].join(", ")}).`);
   },
   async redaction(env, url, g) {
-    const d = await gemini(env, promptRedaction(g.e.sources, g.e.choix), 0.3);
+    const d = await redacteur(env, promptRedaction(g.e.sources, g.e.choix), 0.4);
     g.e.dossier = d;
     const p = filtrer(d, g.e.sources);
     if (p.length) { g.e.problemes = p; await sauver(env, g, "correction", `Filtre programmé : ${p.length} problème(s) — ${p.slice(0, 2).join(" ; ")}`); return; }
     await sauver(env, g, "verification", "Rédaction terminée ; filtre programmé passé.");
   },
   async correction(env, url, g) {
-    const d = await gemini(env, promptCorrection(g.e.dossier, g.e.problemes, g.e.sources), 0.2);
+    const d = await redacteur(env, promptCorrection(g.e.dossier, g.e.problemes, g.e.sources), 0.2);
     g.e.dossier = d; g.e.corrige = true;
     const p = filtrer(d, g.e.sources);
     if (p.length) { g.e.raisons = p; await sauver(env, g, "abandon", `Après correction, le filtre relève encore ${p.length} problème(s) — ${p.slice(0, 2).join(" ; ")}`); return; }
@@ -324,7 +343,7 @@ const ETAPES = {
   },
   async publication(env, url, g) {
     const d = g.e.dossier, ch = g.e.choix;
-    const contenu = { ...d, resume: String(d.resume).replace(/\s*\[\d+\]/g, ""), fil: ch.fil, lien: ch.lien, pays: ch.pays, sources: g.e.sources.map((x, i) => ({ id: "s" + (i + 1), nom: x.titre, organisme: x.media, url: x.url, date: g.date, nature: "Article d'actualité" })),
+    const contenu = { ...d, resume: String(d.resume).replace(/\s*\[\d+\]/g, ""), fil: ch.fil, lien: ch.lien, pays: ch.pays, sources: g.e.sources.map((x, i) => ({ id: "s" + (i + 1), nom: x.titre, organisme: x.media, url: x.url, date: g.date, nature: x.analyse ? "Analyse de fond" : "Article d'actualité" })),
       publie: g.date, chiffre: chiffreVerifie(d.chiffre, g.e.sources) };
     const slug = `${g.date}-${String(d.titre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
     await env.DB.prepare("INSERT INTO dossiers (slug, date, statut, titre, fil, sensible, contenu, verification, publie_le) VALUES (?, ?, 'publie', ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(slug) DO UPDATE SET statut = 'publie', contenu = excluded.contenu, verification = excluded.verification")
@@ -358,6 +377,17 @@ export function chiffreVerifie(c, sources) {
   return { valeur: String(c.valeur).slice(0, 20), unite: String(c.unite || "").slice(0, 40), phrase: String(c.phrase || "").replace(/\s*\[\d+\]/g, "").slice(0, 200), source: { nom: t.titre, organisme: t.media, url: t.url } };
 }
 
+// La fiche Atlas d'une guerre ou d'une élection suivie (vérifiée source par source) sert de contexte de fond.
+function ficheDeFond(lien) {
+  const c = CONFLIT_PAR_ID[lien], e = ELECTION_PAR_ID[lien];
+  if (!c && !e) return null;
+  const nettoie = (t) => t.replace(/\s*\[\d+\]/g, "");
+  const texte = c ? [c.resume, ...c.sections.map(([t, p]) => `${t}. ${nettoie(p)}`)].join("\n")
+    : [e.resume, `Candidats : ${e.candidats.map(([n, r]) => `${n} (${r})`).join(" ; ")}`, nettoie(e.enjeux), nettoie(e.sondages)].join("\n");
+  const src = (c || e).sources;
+  return { media: `Atlas, fiche de fond d'après ${[...new Set(src.map((x) => x.o))].join(", ")}`, analyse: true, titre: (c || e).titre, url: `/${c ? "conflits" : "elections"}/${lien}`, texte };
+}
+
 const NAVIGATEUR = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AtlasBot/1.0", accept: "text/html,application/xhtml+xml", "accept-language": "fr-FR,fr;q=0.9" };
 async function lireSources(liste, max) {
   const lus = [];
@@ -367,7 +397,7 @@ async function lireSources(liste, max) {
       const r = await fetch(a.url, { headers: NAVIGATEUR, redirect: "follow" });
       if (!r.ok || !domaineAutorise(r.url || a.url)) continue;
       const texte = extraireTexte(await r.text());
-      if (texte.length >= 1200) lus.push({ media: a.media, titre: a.titre, url: a.url, texte: texte.slice(0, 6000) });
+      if (texte.length >= 1200) lus.push({ media: a.media, analyse: !!a.analyse, titre: a.titre, url: a.url, texte: texte.slice(0, 9000) });
     } catch {}
   }
   return lus;

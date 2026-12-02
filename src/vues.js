@@ -61,7 +61,7 @@ ${tete}
 <nav class="nav-liens" aria-label="Rubriques">${nav("", false)}</nav>
 <div class="nav-droite"><a href="/glossaire">Glossaire</a></div></header>
 <main id="contenu">${corps}</main>
-${plein ? "" : `<footer class="pied">Atlas — le journal pour comprendre le monde. Chaque article cite ses sources ; les articles automatiques sont préparés et vérifiés par IA. <a href="/a-propos">Méthode et sources</a> · <a href="/glossaire">Glossaire</a></footer>`}
+${plein ? "" : `<footer class="pied">Atlas — le journal pour comprendre le monde. Chaque article cite ses sources ; les articles automatiques sont préparés et vérifiés par IA. <a href="/a-propos">Méthode et sources</a> · <a href="/glossaire">Glossaire</a> · <a href="/admin" rel="nofollow">Administration</a></footer>`}
 <nav class="nav-bas" aria-label="Rubriques">${nav("", true)}</nav>
 </body></html>`;
 }
