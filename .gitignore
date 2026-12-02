@@ -9,3 +9,4 @@ outils/.gemini-ok
 serveur/.env
 serveur/matin.log
 cle-serveur.txt
+serveur/etat.json

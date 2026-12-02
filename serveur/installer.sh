@@ -19,8 +19,10 @@ echo "Node.js : $("$NODE" --version)"
 umask 077
 printf 'ATLAS_URL=%s\nSERVEUR_CLE=%s\nGEMINI_API_KEY=%s\n' "$1" "$2" "$3" > .env
 DOSSIER="$(cd .. && pwd)"
-LIGNE="30 6 * * * cd $DOSSIER && git pull -q && $NODE serveur/matin.mjs >> serveur/matin.log 2>&1"
+# Toutes les 15 min entre 4 h et 10 h (heure du serveur, UTC ou Paris) : matin.mjs --auto décide s'il faut lancer (6 h 30, ou rattrapage à 9 h 15).
+LIGNE="*/15 4-9 * * * cd $DOSSIER && git pull -q; $NODE serveur/matin.mjs --auto >> serveur/matin.log 2>&1"
 ( crontab -l 2>/dev/null | grep -v "serveur/matin.mjs" ; echo "CRON_TZ=Europe/Paris"; echo "$LIGNE" ) | awk '!(/^CRON_TZ=/ && seen++)' | crontab -
-echo "✓ Installé : les articles seront préparés chaque matin à 6 h 30 (heure de Paris)."
+echo "✓ Installé : les articles seront préparés chaque matin dès 6 h 30 (heure de Paris), avec un rattrapage à 9 h 15 si rien n'a été publié."
+[ "$4" = "--sans-essai" ] && exit 0
 echo "Premier essai maintenant (plusieurs minutes)…"
 "$NODE" matin.mjs

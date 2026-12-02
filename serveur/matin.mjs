@@ -28,6 +28,22 @@ const env = {
 const index = JSON.parse(fs.readFileSync(path.join(ICI, "../public/data/index-pays.json"), "utf8"));
 const date = jourParis();
 let journal = "", publies = 0, dernierTitre = "";
+
+// Lancement automatique (cron toutes les 15 min le matin, --auto) : passage principal dès 6 h 30 (Paris),
+// rattrapage dès 9 h 15 si le premier n'a rien publié (quota Gemini remis à zéro vers 9 h).
+const FICHIER_ETAT = path.join(ICI, "etat.json");
+const etat = (() => { try { return JSON.parse(fs.readFileSync(FICHIER_ETAT, "utf8")); } catch { return {}; } })();
+const ecrireEtat = (e) => fs.writeFileSync(FICHIER_ETAT, JSON.stringify({ ...etat, ...e }));
+if (process.argv.includes("--auto")) {
+  const [h, m] = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":").map(Number);
+  const minutes = h * 60 + m, enCours = etat.debut && Date.now() - etat.debut < 90 * 60000;
+  const principal = etat.date !== date && minutes >= 6 * 60 + 30;
+  const rattrapage = etat.date === date && !etat.rattrape && !etat.publies && minutes >= 9 * 60 + 15;
+  if (enCours || !(principal || rattrapage)) process.exit(0);
+  etat.date = date; if (rattrapage) etat.rattrape = true; if (principal) { etat.rattrape = false; etat.publies = 0; }
+}
+ecrireEtat({ date, debut: Date.now() });
+process.on("exit", () => ecrireEtat({ date, debut: 0, publies: (etat.date === date ? etat.publies || 0 : 0) + publies }));
 const note = async (ligne, etape = "serveur") => {
   journal += `${new Date().toISOString().slice(11, 16)} UTC — ${ligne}\n`;
   console.log(ligne);
