@@ -54,7 +54,8 @@ Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 async function traiter(sujet) {
   const lus = await lireSources(sujet.articles, 12);
   const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
-  if (medias.size < 2) return { statut: "rejete", raisons: [`${lus.length} article(s) lisible(s) sur ${sujet.articles.length} : il faut deux médias d'actualité.`] };
+  const complets = lus.filter((x) => !x.court).length;
+  if (medias.size < 2 || !complets) return { statut: "rejete", raisons: [`${complets} article(s) lisible(s) en entier, ${medias.size} média(s) d'actualité sur ${sujet.articles.length} article(s) : il faut deux médias dont un lisible en entier.`] };
   const fond = ficheDeFond(sujet.lien);
   if (fond) lus.push(fond);
   await note(`« ${sujet.sujet} » : ${lus.length} sources lues (${[...new Set(lus.map((x) => x.media))].join(", ")}).`);

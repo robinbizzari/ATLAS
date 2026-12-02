@@ -298,7 +298,7 @@ const ETAPES = {
     const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
     const fond = ficheDeFond(sujet.lien);
     if (fond && medias.size >= 2) lus.push(fond);
-    if (lus.length < 2 || medias.size < 2) {
+    if (lus.length < 2 || medias.size < 2 || !lus.some((x) => !x.court)) {
       g.e.raisons = [`Sujet « ${sujet.sujet} » : ${lus.length} article(s) lisible(s) sur ${sujet.articles.length} (articles payants ou bloqués aux robots). Il en faut deux, de deux médias.`];
       await sauver(env, g, "abandon", g.e.raisons[0]);
       return;
@@ -393,12 +393,15 @@ export async function lireSources(liste, max) {
   const lus = [];
   for (const a of liste) {
     if (lus.length >= max) break;
+    let texte = "";
     try {
       const r = await fetch(a.url, { headers: NAVIGATEUR, redirect: "follow" });
-      if (!r.ok || !domaineAutorise(r.url || a.url)) continue;
-      const texte = extraireTexte(await r.text());
-      if (texte.length >= 1200) lus.push({ media: a.media, analyse: !!a.analyse, titre: a.titre, url: a.url, texte: texte.slice(0, 9000) });
+      if (r.ok && domaineAutorise(r.url || a.url)) texte = extraireTexte(await r.text());
     } catch {}
+    const base = { media: a.media, analyse: !!a.analyse, titre: a.titre, url: a.url };
+    if (texte.length >= 1200) lus.push({ ...base, texte: texte.slice(0, 9000) });
+    // ponytail: page bloquée (403 anti-robots) → on garde le résumé du flux RSS du média, marqué court
+    else if ((a.resume || "").length >= 120) lus.push({ ...base, court: true, texte: `${a.titre}. ${a.resume}` });
   }
   return lus;
 }
