@@ -97,23 +97,26 @@ export async function redacteur(env, prompt, temperature) {
 // ponytail: chaîne de repli fixe ; à revoir quand Google retire ces modèles (une erreur 404 passe au suivant).
 const REPLIS = ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite"];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Patience : 1 tour sur Cloudflare (temps limité) ; le serveur en fait plusieurs (GEMINI_TOURS), avec des pauses croissantes.
 export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI_MODEL) {
   if (!env.GEMINI_API_KEY) throw new Error("clé Gemini absente");
-  let erreur;
-  for (const m of [...new Set([modele, ...REPLIS].filter(Boolean))]) {
-    for (let essai = 0; essai < 2; essai++) {
+  const modeles = [...new Set([modele, ...REPLIS].filter(Boolean))], tours = Number(env.GEMINI_TOURS) || 2;
+  let erreur; const morts = new Set();
+  for (let tour = 0; tour < tours; tour++) {
+    if (tour) await pause(Math.min(30000 * tour, 120000));
+    for (const m of modeles.filter((x) => !morts.has(x))) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST", signal: AbortSignal.timeout(300000), headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16000 } }),
-      });
+      }).catch((e) => ({ ok: false, status: 504, text: async () => e.message }));
       if (r.ok) {
         const d = await r.json();
         return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
       }
       erreur = new Error(`Gemini ${r.status} (${m}) : ${(await r.text()).slice(0, 200)}`);
-      if (![429, 500, 503].includes(r.status)) break; // modèle absent ou refusé : on passe au suivant
-      if (essai === 0) await pause(15000); // surcharge passagère : on réessaie une fois
+      if (![429, 500, 503, 504].includes(r.status)) morts.add(m); // modèle absent ou refusé : on ne le retente pas
     }
+    if (morts.size === modeles.length) break;
   }
   throw erreur;
 }

@@ -22,7 +22,7 @@ const appel = async (chemin, corps) => {
   return r.json();
 };
 const env = {
-  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-3.5-flash", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-3.5-flash",
+  GEMINI_API_KEY: conf.GEMINI_API_KEY, GEMINI_MODEL: conf.GEMINI_MODEL || "gemini-3.5-flash", GEMINI_MODEL_REDACTION: conf.GEMINI_MODEL_REDACTION || "gemini-3.5-flash", GEMINI_TOURS: conf.GEMINI_TOURS || 8,
   AI: { run: (modele, o) => appel("/api/serveur/ia", { messages: o.messages }) }, // la relecture reste faite par l'IA de Cloudflare (autre famille de modèle)
 };
 const index = JSON.parse(fs.readFileSync(path.join(ICI, "../public/data/index-pays.json"), "utf8"));
@@ -107,7 +107,8 @@ try {
   await note("Début des articles du matin (serveur).");
   const listes = await Promise.all([...FLUX, ...FLUX_PLUS].map(lireFlux));
   const limite = Date.now() - 48 * 3600 * 1000, vus = new Set();
-  const articles = listes.flat().filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 320);
+  // 8 articles au plus par flux, pour que chaque média ait sa place (sinon les premiers flux occupaient tout)
+  const articles = listes.flatMap((l) => l.filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 8)).slice(0, 400);
   await note(`${articles.length} articles collectés auprès de ${new Set(articles.map((a) => a.media)).size} médias de la liste blanche.`);
   const recents = await appel("/api/serveur/recents");
   const c = await gemini(env, promptChoix(articles, recents), 0.4);
