@@ -47,6 +47,8 @@ function entites(s) {
 const sansBalises = (s) => entites(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const balise = (bloc, nom) => { const m = bloc.match(new RegExp(`<${nom}[^>]*>([\\s\\S]*?)</${nom}>`, "i")); return m ? sansBalises(m[1]) : ""; };
 
+// Tribunes, éditoriaux et pages d'opinion : jamais utilisés comme sources (ponytail: repérés par l'adresse, un titre « Tribune » sans rubrique passe).
+const OPINION = /\/(idees|opinions?|vox|tribunes?|editoriaux?|editorial|edito|chroniques?|debats?|commentisfree|comment|blogs?|point-de-vue)\//i;
 export async function lireFlux(f) {
   try {
     const r = await fetch(f.url, { headers: { "user-agent": "AtlasBot/1.0 (site pedagogique)", accept: "application/rss+xml,application/xml" }, cf: { cacheTtl: 600 } });
@@ -57,7 +59,7 @@ export async function lireFlux(f) {
       media: f.media, analyse: !!f.analyse, titre: balise(it, "title").slice(0, 250),
       url: (balise(it, "link") || (it.match(/<link[^>]*href="([^"]+)"/i) || [])[1] || "").slice(0, 400),
       resume: (balise(it, "description") || balise(it, "summary")).slice(0, 400), date: Date.parse(balise(it, "pubDate") || balise(it, "updated") || balise(it, "published")) || 0,
-    })).filter((a) => a.titre && domaineAutorise(a.url));
+    })).filter((a) => a.titre && domaineAutorise(a.url) && !OPINION.test(a.url));
   } catch { return []; }
 }
 

@@ -65,9 +65,11 @@ export function pageAPropos(env) {
 <h2>Les règles éditoriales</h2>
 <ul><li>Français, niveau lycée et plus, chaque mot difficile défini.</li><li>Distinction entre faits, déclarations, analyses et hypothèses.</li><li>Guerres en cours : contexte, acteurs et enjeux uniquement. Jamais de ligne de front ni de « qui contrôle quoi ».</li><li>Aucune donnée inventée : en cas de doute, la valeur est absente et c'est signalé.</li></ul>
 <h2>La liste blanche des sources</h2>
-<p><b>Données</b> : INSEE, Ined, Banque de France, Eurostat, ONU (versions françaises), Banque mondiale, FMI, OCDE, AIE, GIEC, Météo-France, BRGM.<br>
-<b>Analyse et pédagogie</b> : Géoconfluences (ENS de Lyon), Vie-publique.fr, La Documentation française, diplomatie.gouv.fr, IFRI, IRIS, FRS, CERI Sciences Po, Diploweb, Le Dessous des cartes (Arte), CNRS Le Journal.<br>
-<b>Actualité</b> (faits récents uniquement) : AFP, France 24, RFI, franceinfo, Le Monde, Les Échos, Le Figaro, Courrier international.</p>
+<p><b>Données</b> : INSEE, Ined, Banque de France, Eurostat, ONU, Banque mondiale, FMI, OCDE, AIE, GIEC, Météo-France, BRGM.<br>
+<b>Analyse et pédagogie</b> : Géoconfluences (ENS de Lyon), Vie-publique.fr, La Documentation française, diplomatie.gouv.fr, IFRI, IRIS, FRS, Sciences Po, Diploweb, Le Dessous des cartes (Arte), CNRS Le Journal, Le Grand Continent, ECFR, International Crisis Group, The Diplomat, Foreign Policy, The Conversation.<br>
+<b>Actualité</b> (faits récents uniquement) : AFP, France 24, RFI, franceinfo, Le Monde, Le Figaro, Libération, Ouest-France, Les Échos, Courrier international, ONU Info, RTS, RTBF, Le Temps, La Presse, Radio-Canada, Euronews, DW, Der Spiegel, Politico Europe, BBC, The Guardian, Jeune Afrique, Africanews, Daily Maverick, Al Jazeera.</p>
+<h2>Neutralité</h2>
+<p>Aucun média n'est parfaitement neutre : chacun a sa ligne éditoriale. Atlas limite ces biais de trois façons. Un fait n'est retenu que s'il est rapporté par au moins deux médias différents. Les tribunes, éditoriaux et pages d'opinion sont écartés : seuls les articles d'information servent de sources. Enfin, Al Jazeera, financée par l'État qatari, n'est jamais utilisée pour les sujets sur le Golfe et le Proche-Orient.</p>
 <h2>Crédits techniques</h2>
 <p>Polices Newsreader et IBM Plex Sans (OFL), drapeaux flag-icons (MIT). Hébergement : Cloudflare.</p>
 </div>`;
