@@ -77,9 +77,11 @@ if (fs.existsSync(cleFichier)) {
   if (!r) modele = lire().match(/GEMINI_MODEL = "([^"]*)"/)[1]; else cle = r;
 }
 if (!modele) {
-  console.log("Crée une NOUVELLE clé, dans un projet différent de celui d'Agora (chaque projet a son propre quota gratuit).");
-  console.log("Sur la page qui s'ouvre : « Create API key » → « Create API key in new project », puis copie la clé.");
-  if (!cle) ouvrir("https://aistudio.google.com/apikey");
+  if (!cle) {
+    console.log("Crée une NOUVELLE clé, dans un projet différent de celui d'Agora (chaque projet a son propre quota gratuit).");
+    console.log("Sur la page qui s'ouvre : « Create API key » → « Create API key in new project », puis copie la clé.");
+    ouvrir("https://aistudio.google.com/apikey");
+  } else console.log("Vérification de la clé auprès de Google…");
   while (!modele) {
     cle = cle || (await rl.question("Colle ta clé Gemini puis Entrée : ")).trim();
     if (!cle) continue;
