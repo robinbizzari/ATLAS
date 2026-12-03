@@ -49,6 +49,7 @@ export async function api(request, env, url, ctx) {
       return json({ ok: true, url: `/dossiers/${slug}` });
     }
     if (url.pathname === "/api/serveur/journal") {
+      if (request.method === "GET") return json(await env.DB.prepare("SELECT date, etape, etat, journal, maj_le FROM generation ORDER BY date DESC LIMIT 2").all().then((r) => r.results)); // diagnostic à distance
       await env.DB.prepare("INSERT INTO generation (date, etape, etat, journal, maj_le) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(date) DO UPDATE SET etape = excluded.etape, etat = excluded.etat, journal = excluded.journal, maj_le = excluded.maj_le")
         .bind(b.date, b.etape || "serveur", JSON.stringify({ publies: b.publies || 0, titre: b.titre || "" }), String(b.journal || "").slice(-20000)).run();
       if (b.etape === "termine") ctx?.waitUntil?.(notifier(env));

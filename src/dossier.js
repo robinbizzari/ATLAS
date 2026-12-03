@@ -48,7 +48,7 @@ export function versStructure(d) {
   ].filter(Boolean);
   return {
     ...d, manuel: false, sources, blocs,
-    chrono: (d.chrono || []).map((c) => ({ date: c.date, fait: c.fait, srcN: c.source })),
+    chrono: (d.chrono || []).map((c) => ({ date: c.date, fait: c.fait, explication: typeof c.explication === "string" ? c.explication : "", srcN: c.source })),
     donnees: { chiffres: [], riverains: (d.pays || []).slice(0, 8) },
     oral: d.oral ? { problematique: d.oral.problematique, plan: d.oral.plan || [], notions: (d.oral.notions || []).filter((x) => typeof x === "string").slice(0, 6), references: [], piege: d.oral.question_piege ? { q: d.oral.question_piege, r: d.oral.reponse || "" } : null } : null,
   };
@@ -84,9 +84,14 @@ async function blocDonnees(env, url, d, niveau = 30) {
 function blocChrono(d, niveau) {
   const liste = (d.chrono || []).filter((c) => !c.min || c.min <= niveau);
   if (!liste.length) return `<p class="absent">Pas de chronologie vérifiée pour ce dossier.</p>`;
-  return `<ol class="chrono">${liste.map((c) => {
+  const aide = liste.some((c) => c.explication) ? `<p class="discret">Touchez un événement marqué + pour le comprendre.</p>` : "";
+  return `${aide}<ol class="chrono">${liste.map((c) => {
     const s = c.src ? d.sources.find((x) => x.id === c.src) : d.sources[(c.srcN || 0) - 1];
-    return `<li><time>${esc(c.date)}</time><span>${esc(String(c.fait).replace(/\s*\[\d{1,2}\]/g, ""))}${s ? ` <sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${d.sources.indexOf(s) + 1}]</a></sup>` : ""}</span></li>`;
+    const fait = `${esc(String(c.fait).replace(/\s*\[\d{1,2}\]/g, ""))}${s ? ` <sup class="cite"><a href="#source-${s.id}" title="${esc(s.organisme)}">[${d.sources.indexOf(s) + 1}]</a></sup>` : ""}`;
+    // Un événement avec explication se déplie au toucher (élément natif <details>, sans JavaScript).
+    return c.explication
+      ? `<li><time>${esc(c.date)}</time><details class="chrono-detail"><summary>${fait}</summary><p>${texteSur(c.explication, d.sources)}</p></details></li>`
+      : `<li><time>${esc(c.date)}</time><span>${fait}</span></li>`;
   }).join("")}</ol>`;
 }
 function blocOral(d) {

@@ -53,7 +53,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}">` : ""}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/atlas.css">
+<link rel="stylesheet" href="/atlas.css?v=20261203">
 ${tete}
 </head><body${plein ? ' class="plein"' : ""}>
 <a class="sr" href="#contenu">Aller au contenu</a>
