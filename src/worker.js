@@ -53,13 +53,8 @@ export default {
   },
   // Tâche du matin : une étape de génération à chaque passage (voir wrangler.toml).
   async scheduled(event, env, ctx) {
-    // Si le serveur de Robin prépare les articles (dossier serveur/, vers 6 h 30), le Worker ne sert que de secours :
-    // il ne démarre qu'après 8 h (heure de Paris) et seulement si le serveur n'a rien fait aujourd'hui.
-    if (env.SERVEUR_CLE) {
-      const heure = +new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "numeric" }).format(new Date());
-      const g = await env.DB.prepare("SELECT journal FROM generation WHERE date = ?").bind(jourParis()).first();
-      if (heure < 8 || (g && g.journal.includes("(serveur)"))) return;
-    }
+    // Quand le serveur de Robin prépare les articles (SERVEUR_CLE défini), le circuit Cloudflare est coupé : le serveur fait tout.
+    if (env.SERVEUR_CLE) return;
     ctx.waitUntil(avancer(env, new URL(env.SITE_URL || "https://atlas.invalid")).catch((e) => console.error("génération", e)));
   },
 };

@@ -81,6 +81,7 @@ export async function api(request, env, url, ctx) {
     return json({ ok: true });
   }
   if (url.pathname === "/api/admin/signalement") { await env.DB.prepare("UPDATE signalements SET traite = 1 WHERE id = ?").bind(+b.id).run(); return json({ ok: true }); }
+  if (env.SERVEUR_CLE && (url.pathname === "/api/admin/relancer" || url.pathname === "/api/admin/avancer")) return json({ erreur: "Les articles sont préparés par le serveur chaque matin : relance-le depuis le serveur." }, 409);
   if (url.pathname === "/api/admin/relancer") { await demarrer(env, jourParis(), true); return json({ ok: true }); }
   if (url.pathname === "/api/admin/avancer") { const g = await avancer(env, url); return json({ etape: g.etape, journal: g.journal }); }
   if (url.pathname === "/api/admin/push") {
@@ -116,7 +117,7 @@ ${verif?.verdicts ? `<details><summary>Rapport de vérification</summary><ul>${v
 <section><h2>Génération du jour (${jourParis()})</h2>
 <p>Étape : <b id="etape">${esc(gen?.etape || "pas encore démarrée")}</b></p>
 <pre id="journal" class="journal">${esc(gen?.journal || "La génération démarre automatiquement chaque matin entre 5 h et 8 h (heure de Paris).")}</pre>
-<p><button class="btn btn-plein" id="continuer">Continuer la génération</button> <button class="btn" id="relancer">Tout recommencer</button> <span class="discret">Jusqu'à trois articles par jour ; ceux déjà publiés restent en ligne.</span></p></section>
+${env.SERVEUR_CLE ? `<p class="discret">Les articles sont préparés chaque matin par le serveur (dès 6 h 30, rattrapage à 9 h 15). Le circuit de secours Cloudflare est coupé.</p>` : `<p><button class="btn btn-plein" id="continuer">Continuer la génération</button> <button class="btn" id="relancer">Tout recommencer</button> <span class="discret">Jusqu'à trois articles par jour ; ceux déjà publiés restent en ligne.</span></p>`}</section>
 <section><h2>Notifications</h2><p><button class="btn" id="push">Recevoir les notifications sur cet appareil</button> <button class="btn" id="test-push">Envoyer une notification de test</button> <span id="etat-push" class="discret"></span></p><p class="discret">Sur iPhone : ajoutez d'abord Atlas à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez /admin depuis l'icône.</p></section>
 <section><h2>Signalements</h2>${sigs.length ? `<table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Page et message</th><th></th></tr></thead><tbody>${sigs.map((s) => `<tr${s.traite ? ' class="traite"' : ""}><td>${esc(s.cree_le.slice(0, 16))}</td><td style="text-align:left"><a href="${esc(s.page)}">${esc(s.page)}</a><br>${esc(s.message)}</td><td>${s.traite ? "Traité" : `<button class="btn" data-action="signalement" data-id="${s.id}">Marquer traité</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="discret">Aucun signalement.</p>`}</section>
 <section><h2>Articles</h2><table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Titre</th><th>Statut</th><th></th></tr></thead><tbody>${dossiers.map(ligne).join("") || `<tr><td colspan="4" class="discret">Aucun article automatique pour l'instant. L'article sur Ormuz est intégré au site.</td></tr>`}</tbody></table></section>
