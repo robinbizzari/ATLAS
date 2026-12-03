@@ -226,8 +226,10 @@ ${affs.map((a, i) => `${i + 1}. « ${a.texte} » — source [${a.source}] : pass
 TEXTE COMPLET DU DOSSIER :
 ${texteDossier}
 
-EXTRAITS DES SOURCES (début) :
-${sources.map((s, i) => `[${i + 1}] ${s.media} : ${s.texte.slice(0, 1500)}`).join("\n")}
+SOURCES (texte, tronqué si long) :
+${sources.map((s, i) => `[${i + 1}] ${s.media} : ${s.texte.slice(0, Math.floor(36000 / Math.max(1, sources.length)))}`).join("\n")}
+
+Un fait absent des sources ci-dessous n'est « bloquant » que s'il est précis (nom, chiffre, date, déclaration) ET introuvable dans les affirmations et les sources ; une source pouvant être tronquée, ne signale pas les généralités de contexte.
 
 Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problemes":[{"gravite":"bloquant ou mineur","description":"..."}]}
 « bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
@@ -388,7 +390,8 @@ const ETAPES = {
     g.e.verification = { verdicts: v.verdicts, problemes: v.problemes || [], sensible };
     if (problemes.length) {
       if (!g.e.corrige) { g.e.problemes = problemes; await sauver(env, g, "correction", `Vérification : ${problemes.length} problème(s)${sensible ? " (sujet sensible : aucune réserve tolérée)" : ""}.`); }
-      else { g.e.raisons = problemes; await sauver(env, g, "abandon", `Vérification après correction : ${problemes.length} problème(s) restant(s).`); }
+      else if (refusees.length + bloquants.length === 0) { g.e.verification.reserves = mineurs; await sauver(env, g, "publication", `Vérification après correction : seules des réserves mineures restent (${mineurs.length}), publication.`); }
+      else { g.e.raisons = [...refusees, ...bloquants]; await sauver(env, g, "abandon", `Vérification après correction : ${problemes.length} problème(s) restant(s).`); }
       return;
     }
     await sauver(env, g, "publication", `Vérification réussie (${v.verdicts.length} affirmations soutenues${mineurs.length ? `, ${mineurs.length} remarque(s) mineure(s)` : ""}).`);

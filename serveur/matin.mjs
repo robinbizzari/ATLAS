@@ -110,19 +110,22 @@ async function traiter(sujet) {
     const v = await verificatrice(env, promptVerif(tousTextes(d).join("\n"), affs, lus));
     if (!Array.isArray(v.verdicts) || v.verdicts.length < Math.min(affs.length, 3)) throw new Error("réponse incomplète de la vérificatrice");
     const sensible = FILS_SENSIBLES.includes(sujet.fil) || !!sujet.lien || /guerre|élection|scrutin|présidentielle|législatives|référendum/i.test(d.titre + " " + d.resume);
-    const pb = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => `Affirmation ${x.n} non soutenue : ${x.raison || ""}`),
-      ...(v.problemes || []).filter((x) => sensible || /bloq/i.test(x.gravite || "")).map((x) => x.description)];
-    return { v, sensible, pb };
+    const graves = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => `Affirmation ${x.n} non soutenue : ${x.raison || ""}`),
+      ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "")).map((x) => x.description)];
+    const mineurs = (v.problemes || []).filter((x) => !/bloq/i.test(x.gravite || "")).map((x) => x.description);
+    // Sujet sensible : les réserves mineures déclenchent aussi une correction, mais seules les erreurs réelles empêchent la publication.
+    return { v, sensible, graves, pb: [...graves, ...(sensible ? mineurs : [])] };
   };
   let r = p.length ? null : await verifier();
-  if (p.length || r.pb.length) { // une seule correction
-    await note(`Correction demandée : ${(p.length ? p : r.pb).slice(0, 2).join(" ; ")}`);
-    d = await redacteur(env, promptCorrection(d, p.length ? p : r.pb, lus), 0.2); corrige = true;
+  for (let tour = 1; tour <= 2 && (p.length || r.pb.length); tour++) { // deux corrections au plus
+    await note(`Correction ${tour} demandée : ${(p.length ? p : r.pb).slice(0, 3).join(" ; ")}`);
+    const corrigee = await redacteur(env, promptCorrection(d, p.length ? p : r.pb, lus), 0.2).catch(() => null);
+    if (corrigee?.sections?.length) { d = corrigee; corrige = true; }
     p = filtrer(d, lus);
-    if (p.length) return { statut: "rejete", d, raisons: p };
-    r = await verifier();
-    if (r.pb.length) return { statut: "rejete", d, raisons: r.pb, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
+    r = p.length ? null : await verifier();
   }
+  if (p.length) return { statut: "rejete", d, raisons: p };
+  if (r.graves.length) return { statut: "rejete", d, raisons: r.graves, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
   return { statut: "publie", d, lus, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes || [], sensible: r.sensible, corrige } };
 }
 
