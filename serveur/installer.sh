@@ -21,7 +21,8 @@ printf 'ATLAS_URL=%s\nSERVEUR_CLE=%s\nGEMINI_API_KEY=%s\n' "$1" "$2" "$3" > .env
 DOSSIER="$(cd .. && pwd)"
 # Toutes les 15 min entre 4 h et 10 h (heure du serveur, UTC ou Paris) : matin.mjs --auto décide s'il faut lancer (6 h 30, ou rattrapage à 9 h 15).
 LIGNE="*/15 4-9 * * * cd $DOSSIER && git pull -q; $NODE serveur/matin.mjs --auto >> serveur/matin.log 2>&1"
-( crontab -l 2>/dev/null | grep -v "serveur/matin.mjs" ; echo "CRON_TZ=Europe/Paris"; echo "$LIGNE" ) | awk '!(/^CRON_TZ=/ && seen++)' | crontab -
+( crontab -l 2>/dev/null | grep -v "serveur/matin.mjs" || true; echo "CRON_TZ=Europe/Paris"; echo "$LIGNE" ) | awk '!(/^CRON_TZ=/ && seen++)' | crontab -
+crontab -l | grep -q "serveur/matin.mjs" || { echo "✗ Le lancement automatique n'a pas pu être enregistré (crontab)."; exit 1; }
 echo "✓ Installé : les articles seront préparés chaque matin dès 6 h 30 (heure de Paris), avec un rattrapage à 9 h 15 si rien n'a été publié."
 [ "$4" = "--sans-essai" ] && exit 0
 echo "Premier essai maintenant (plusieurs minutes)…"
