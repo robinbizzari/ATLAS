@@ -173,7 +173,8 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 - L'équilibre : chaque camp (États, gouvernements, organisations) a sa position exposée avec la même précision, et figure dans "acteurs". Si les sources ne donnent la position que d'un camp, écris-le dans « Ce que les sources ne disent pas ».
 - La géopolitique, pas le people : la vie privée des personnes n'apparaît que si elle a une portée politique démontrée, et alors en termes sobres.
 - UN TEXTE HUMAIN : écris comme un journaliste, pas comme une machine. Ouvre sur du concret (un lieu, une personne, une scène, une déclaration tirée des sources). Fais entendre les acteurs par leurs déclarations attribuées. Alterne phrases courtes et longues. Relie les paragraphes par la logique (cause, conséquence, contraste) plutôt que par des connecteurs plaqués. Interdits : « dans un contexte de », « il convient de noter », « il est important de souligner », « crucial », « enjeu majeur », « en somme », « en définitive », « force est de constater », « véritable », « sans précédent » (sauf si la source le dit), les énumérations systématiques en trois, les questions rhétoriques en série, les intertitres du type « X : entre Y et Z ».
-- Rien ne sort de nulle part : chaque personne est présentée à sa première mention (fonction, pays), chaque sigle développé, chaque événement cité expliqué en une phrase.
+- Rien ne sort de nulle part : chaque personne est présentée à sa première mention (fonction, pays), chaque entreprise ou organisation (ce qu'elle fait, pourquoi elle est dans l'affaire), chaque sigle développé, chaque événement cité expliqué en une phrase. Si les sources ne permettent pas d'expliquer une entité, n'en parle pas, ou écris clairement que les sources ne précisent pas son rôle.
+- Avant d'entrer dans l'actualité du jour, le lecteur doit comprendre l'affaire depuis le début : consacre la première section à « ce qu'il faut savoir » (origine de l'affaire, enjeux de base), à partir des sources.
 - Chaque référence à un événement suppose que le lecteur ne le connaît pas : explique en une phrase ce qu'il est (« le basculement du Congrès en janvier » doit être expliqué ou supprimé).
 Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le détroit d'Ormuz est presque invisible. Il commande pourtant l'accès à l'un des espaces les plus riches en hydrocarbures de la planète [...]. Pour les pays riverains du golfe Persique, Ormuz est la seule sortie vers l'océan. »
 
@@ -197,9 +198,9 @@ FORMAT JSON
 "sections":[{"id":"court-identifiant","titre":"intertitre parlant","paragraphes":["...","..."]}],
 "retenir":["3 à 5 idées à retenir, chacune sourcée [n]"],
 "acteurs":[{"nom":"...","role":"rôle et intérêts [n]","declare":"objectifs déclarés si connus [n] ou \\"\\"","contraintes":"[n] ou \\"\\""}],
-"chrono":[{"date":"date telle qu'écrite dans la source","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
+"chrono":[{"date":"date complète et absolue, du plus ancien au plus récent (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
 "perspectives":["2 ou 3 scénarios formulés comme des hypothèses, appuyés sur les sources [n]"],
-"oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une idée argumentée (pas un simple thème) — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique à mobiliser (ex. puissance, souveraineté, mondialisation)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
+"oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une idée argumentée (pas un simple thème) — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique directement utiles pour CE sujet (jamais une notion sans rapport, comme « façade maritime » pour une affaire de puces)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
 "chiffre":{"valeur":"le chiffre le plus frappant, tel qu'écrit dans la source (ex. 79 ou 1,5)","unite":"unité courte","phrase":"une phrase qui explique ce chiffre","source":n,"extrait":"passage copié mot pour mot qui contient ce chiffre"},
 "affirmations":[{"texte":"le fait vérifiable","source":n,"extrait":"passage copié mot pour mot"}]}
 Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords réels entre sources (n'en invente pas : s'il n'y en a pas, dis que les sources concordent), informations manquantes ou non vérifiables, camps dont la position n'est pas rapportée.`;
@@ -266,12 +267,17 @@ export function controler(textes, affirmations, sources) {
   });
   const preuves = norm(affirmations.map((a) => a.texte + " " + a.extrait).join(" ")).replace(/\s/g, "");
   const nombres = new Set();
-  for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").matchAll(/\d[\d\s.,]*\d|\d/g)) {
+  // Les jours d'une date (« 23 novembre ») peuvent être calculés par la rédaction : ils ne sont pas contrôlés.
+  const MOIS = "janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre";
+  for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").replace(new RegExp(`\\b(1er|[12]?\\d|3[01])\\s+(${MOIS})`, "gi"), "$2").matchAll(/\d[\d\s.,]*\d|\d/g)) {
     const n = m[0].replace(/[\s  ]/g, "");
     if (n.length && !(n.length === 1 && /^[1-5]$/.test(n))) nombres.add(n);
   }
   const brut = sources.map((x) => norm(x.texte).replace(/\s/g, "")).join(" ");
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
+  // Tics d'écriture automatique : refusés, la correction les reformule.
+  const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
+  if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
   for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1])))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
   return p;
 }

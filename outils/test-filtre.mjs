@@ -39,3 +39,13 @@ console.log("chiffre du jour : OK");
   if (enTete({ media: "RFI", titre: "t", texte: "x" }, 0).includes("ORIENTÉE")) throw new Error("RFI marquée à tort");
   console.log("sources orientées : OK");
 }
+// Dates calculées admises, tics d'écriture refusés
+{
+  const { controler } = await import("../src/pipeline.js");
+  const src = [{ texte: "Le PDG a démissionné le 12 novembre et a été réintégré onze jours plus tard." }];
+  const p1 = controler(["Il est réintégré le 23 novembre [1]."], [], src);
+  if (p1.some((x) => x.includes("« 23 »"))) throw new Error("une date calculée a été refusée");
+  const p2 = controler(["Cet enjeu majeur est crucial [1]."], [], src);
+  if (!p2.some((x) => x.startsWith("Formules creuses"))) throw new Error("tics non détectés");
+  console.log("dates et tics : OK");
+}
