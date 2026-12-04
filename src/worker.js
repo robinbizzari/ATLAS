@@ -9,6 +9,9 @@ import { FICHES_ZONES } from "./contenu/zones.js";
 
 const introuvable = () => html(page({ titre: "Page introuvable", corps: `<div class="page colonne"><h1>Page introuvable</h1><p>Cette page n'existe pas ou n'est plus en ligne.</p><p><a class="btn" href="/">Retour à l'accueil</a></p></div>` }), 404);
 const ou404 = async (p) => (await p) || introuvable();
+// En-têtes de sécurité sur toutes les réponses du Worker (les fichiers statiques ont les mêmes via public/_headers).
+const SECURITE = { "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(), geolocation=()", "strict-transport-security": "max-age=31536000", "cross-origin-opener-policy": "same-origin" };
+const securiser = (r) => { const s = new Response(r.body, r); for (const [k, v] of Object.entries(SECURITE)) s.headers.set(k, v); return s; };
 const vers = (u) => new Response(null, { status: 301, headers: { location: u } });
 
 const ROUTES = [
@@ -42,13 +45,13 @@ export default {
     try {
       for (const [re, fn] of ROUTES) {
         const m = url.pathname.match(re);
-        if (m) return await fn(c, m);
+        if (m) return securiser(await fn(c, m));
       }
       const r = await env.ASSETS.fetch(request);
-      return r.status === 404 ? introuvable() : r;
+      return r.status === 404 ? securiser(introuvable()) : r;
     } catch (e) {
       console.error(e.stack || e);
-      return html(page({ titre: "Erreur", corps: `<div class="page colonne"><h1>Une erreur est survenue</h1><p>La page n'a pas pu être affichée. Réessayez dans un instant.</p></div>` }), 500);
+      return securiser(html(page({ titre: "Erreur", corps: `<div class="page colonne"><h1>Une erreur est survenue</h1><p>La page n'a pas pu être affichée. Réessayez dans un instant.</p></div>` }), 500));
     }
   },
   // Tâche du matin : une étape de génération à chaque passage (voir wrangler.toml).

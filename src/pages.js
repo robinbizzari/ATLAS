@@ -70,6 +70,9 @@ export function pageAPropos(env) {
 <b>Actualité</b> (faits récents uniquement) : AFP, France 24, RFI, franceinfo, Le Monde, Le Figaro, Libération, Ouest-France, Les Échos, Courrier international, ONU Info, RTS, RTBF, Le Temps, La Presse, Radio-Canada, Euronews, DW, Der Spiegel, Politico Europe, BBC, The Guardian, Jeune Afrique, Africanews, Daily Maverick, Al Jazeera.</p>
 <h2>Neutralité</h2>
 <p>Aucun média n'est parfaitement neutre : chacun a sa ligne éditoriale. Atlas limite ces biais de trois façons. Un fait n'est retenu que s'il est rapporté par au moins deux médias différents. Les tribunes, éditoriaux et pages d'opinion sont écartés : seuls les articles d'information servent de sources. Enfin, Al Jazeera, financée par l'État qatari, n'est jamais utilisée pour les sujets sur le Golfe et le Proche-Orient.</p>
+<h2>Mentions légales et données personnelles</h2>
+<p>Atlas est édité à titre non professionnel par Robin Bizzari (contact : bizarrirobin66@gmail.com), directeur de la publication. Hébergement : Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis.</p>
+<p>Atlas ne demande aucun compte et ne dépose aucun cookie de suivi ni outil de mesure d’audience. Quand vous signalez une erreur, seuls le message et l’adresse de la page sont gardés, pour corriger l’article ; ils sont effacés un an après traitement : n’y écrivez pas d’information personnelle. Pour limiter les abus, une empreinte non réversible de l’adresse IP est gardée au plus 24 heures. L’hébergeur peut traiter des données techniques de connexion, y compris aux États-Unis. Vous pouvez demander l’accès ou l’effacement de vos données à l’adresse ci-dessus, et saisir la CNIL (cnil.fr).</p>
 <h2>Crédits techniques</h2>
 <p>Polices Newsreader et IBM Plex Sans (OFL), drapeaux flag-icons (MIT). Hébergement : Cloudflare.</p>
 </div>`;

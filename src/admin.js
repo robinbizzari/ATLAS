@@ -16,6 +16,8 @@ async function connecte(request, env) {
 }
 async function limiter(env, cle, max, fenetre) {
   const now = Math.floor(Date.now() / 1000), debut = now - (now % fenetre);
+  // RGPD : compteurs de plus d'un jour effacés ; signalements traités effacés au bout d'un an.
+  await env.DB.batch([env.DB.prepare("DELETE FROM limites WHERE fenetre < ?").bind(now - 86400), env.DB.prepare("DELETE FROM signalements WHERE traite = 1 AND cree_le < datetime('now', '-365 days')")]);
   const r = await env.DB.prepare("INSERT INTO limites (cle, nombre, fenetre) VALUES (?, 1, ?) ON CONFLICT(cle) DO UPDATE SET nombre = CASE WHEN fenetre = excluded.fenetre THEN nombre + 1 ELSE 1 END, fenetre = excluded.fenetre RETURNING nombre")
     .bind(cle, debut).first();
   return r.nombre <= max;
@@ -23,7 +25,7 @@ async function limiter(env, cle, max, fenetre) {
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 export async function api(request, env, url, ctx) {
-  const ip = request.headers.get("cf-connecting-ip") || "?";
+  const ip = hex(await crypto.subtle.digest("SHA-256", enc.encode(request.headers.get("cf-connecting-ip") || "?"))).slice(0, 24); // empreinte, jamais l'IP en clair
   if (url.pathname === "/api/signaler" && request.method === "POST") {
     if (!(await limiter(env, "sig:" + ip, 5, 3600))) return json({ erreur: "Trop de signalements, réessayez plus tard." }, 429);
     const b = await request.json().catch(() => ({}));
@@ -122,6 +124,6 @@ ${env.SERVEUR_CLE ? `<p class="discret">Les articles sont préparés chaque mati
 <section><h2>Signalements</h2>${sigs.length ? `<table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Page et message</th><th></th></tr></thead><tbody>${sigs.map((s) => `<tr${s.traite ? ' class="traite"' : ""}><td>${esc(s.cree_le.slice(0, 16))}</td><td style="text-align:left"><a href="${esc(s.page)}">${esc(s.page)}</a><br>${esc(s.message)}</td><td>${s.traite ? "Traité" : `<button class="btn" data-action="signalement" data-id="${s.id}">Marquer traité</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="discret">Aucun signalement.</p>`}</section>
 <section><h2>Articles</h2><table class="donnees"><thead><tr><th>Date</th><th style="text-align:left">Titre</th><th>Statut</th><th></th></tr></thead><tbody>${dossiers.map(ligne).join("") || `<tr><td colspan="4" class="discret">Aucun article automatique pour l'instant. L'article sur Ormuz est intégré au site.</td></tr>`}</tbody></table></section>
 </div>
-<script>window.VAPID_PUBLIC=${JSON.stringify(env.VAPID_PUBLIC || "")};</script><script src="/admin.js" defer></script>`;
+<meta name="vapid" content="${esc(env.VAPID_PUBLIC || "")}"><script src="/admin.js" defer></script>`;
   return html(page({ titre: "Administration", corps }), 200, { "cache-control": "no-store", "x-robots-tag": "noindex" });
 }

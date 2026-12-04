@@ -1,3 +1,4 @@
+window.VAPID_PUBLIC = (document.querySelector('meta[name="vapid"]') || {}).content || ""; // posé par la page (pas de script en ligne)
 // Atlas — administration : boutons, relance pas à pas, abonnement aux notifications.
 (function () {
   var post = function (u, b) { return fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json(); }); };
