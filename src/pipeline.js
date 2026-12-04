@@ -280,7 +280,7 @@ export function controler(textes, affirmations, sources) {
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
-  const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/\b(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)\b/gi);
+  const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)(?!\p{L})/giu);
   if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
   for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1])))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
