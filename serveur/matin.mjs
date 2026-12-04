@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sansBiais, enTete, ORIENTES, cibleMots, motsArticle, promptDeveloppement,
+import { domaineAutorise, sansBiais, enTete, ORIENTES, cibleMots, motsArticle, promptDeveloppement,
   FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
   filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
 } from "../src/pipeline.js";
@@ -70,6 +70,11 @@ const FLUX_PLUS = [
   ["RTS", "https://www.rts.ch/info/monde/?format=rss/news"], ["La Presse", "https://www.lapresse.ca/international/rss"],
   ["Africanews", "https://fr.africanews.com/feed/rss"], ["RTBF", "https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml?source=internal"],
   ["Daily Maverick", "https://www.dailymaverick.co.za/dmrss/"],
+  // Voix des régions concernées
+  ["The Kyiv Independent", "https://kyivindependent.com/rss/"], ["Meduza", "https://meduza.io/rss/en/all"],
+  ["South China Morning Post", "https://www.scmp.com/rss/91/feed"], ["The Hindu", "https://www.thehindu.com/news/international/feeder/default.rss"],
+  ["El País", "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"], ["L'Orient-Le Jour", "https://www.lorientlejour.com/rss"],
+  ["The Japan Times", "https://www.japantimes.co.jp/feed/"], ["Buenos Aires Times", "https://www.batimes.com.ar/feed"],
 ].map(([media, url]) => ({ media, url })).concat([
   // Analyses de fond : enrichissent l'article, ne comptent pas parmi les deux médias d'actualité.
   ["Le Grand Continent", "https://legrandcontinent.eu/fr/feed/"], ["ECFR", "https://ecfr.eu/feed/"], ["Crisis Group", "https://www.crisisgroup.org/rss.xml"],
@@ -84,8 +89,26 @@ Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 {"faits_confirmes":[{"fait":"fait rapporté par au moins deux sources","sources":[n,n]}],"faits_isoles":[{"fait":"fait rapporté par une seule source","source":n}],
 "desaccords":[{"sujet":"...","versions":[{"version":"...","source":n}]}],"acteurs":["acteur : ce que les sources disent de ses intérêts [n]"],"angles":["mise en perspective possible d'après les analyses de fond [n]"]}`;
 
+// Recherche de contexte : articles plus anciens (3 derniers mois) des sites de la liste blanche, via l'index de presse GDELT (gratuit, sans clé).
+// ponytail: GDELT seul ; si son service tombe, l'article se fait sans contexte supplémentaire.
+const DOMAINES_CONTEXTE = ["lemonde.fr", "rfi.fr", "france24.com", "franceinfo.fr", "bbc.com", "theconversation.com", "legrandcontinent.eu", "courrierinternational.com", "iris-france.org", "diploweb.com"];
+async function contexte(sujet) {
+  if (!sujet.recherche) return [];
+  try {
+    const q = `${sujet.recherche} (${DOMAINES_CONTEXTE.map((d) => `domain:${d}`).join(" OR ")})`;
+    const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=20&timespan=3months&sort=hybridrel`, { signal: AbortSignal.timeout(20000) });
+    const d = await r.json();
+    const deja = new Set(sujet.articles.map((a) => a.url));
+    const trouves = (d.articles || []).filter((a) => domaineAutorise(a.url) && !deja.has(a.url)).slice(0, 6)
+      .map((a) => ({ media: `${a.domain} (contexte)`, analyse: true, titre: a.title, url: a.url, resume: "" }));
+    const lus = await lireSources(trouves, 4);
+    await note(`Recherche de contexte « ${sujet.recherche} » : ${lus.filter((x) => !x.court).length} article(s) de fond ajouté(s).`);
+    return lus.filter((x) => !x.court);
+  } catch (e) { await note(`Recherche de contexte impossible : ${e.message}`); return []; }
+}
+
 async function traiter(sujet) {
-  const lus = await lireSources(sujet.articles, 12);
+  const lus = [...await lireSources(sujet.articles, 12), ...await contexte(sujet)];
   const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
   const complets = lus.filter((x) => !x.court).length;
   const neutres = lus.filter((x) => !x.analyse && !ORIENTES[x.media]).length;
@@ -141,7 +164,7 @@ try {
   const sujets = (c.sujets || []).map((x) => {
     const ids = [...new Set((x.articles || []).map(Number))].filter((i) => articles[i - 1]).slice(0, 10);
     return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
-      pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), articles: ids.map((i) => articles[i - 1]) };
+      pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), recherche: String(x.recherche || "").slice(0, 120), articles: ids.map((i) => articles[i - 1]) };
   }).map((x) => ({ ...x, articles: sansBiais(x, x.articles) })).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
   await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
   for (const sujet of sujets) {

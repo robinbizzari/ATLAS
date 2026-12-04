@@ -40,7 +40,6 @@ export function versStructure(d) {
     ...sections.filter((s) => s.id !== "limites" && !/ne disent pas/i.test(s.titre)),
     ...(acteurs ? [acteurs] : []),
     ...(d.chrono?.length ? [{ id: "chrono", bloc: "chrono", titre: "Chronologie" }] : []),
-    ...(d.pays?.length ? [{ id: "donnees", bloc: "donnees", titre: "Les pays concernés en chiffres" }] : []),
     persp,
     ...sections.filter((s) => s.id === "limites" || /ne disent pas/i.test(s.titre)),
     ...(d.oral ? [{ id: "oral", bloc: "oral", titre: "Pour l'oral de Sciences Po" }] : []),

@@ -49,3 +49,11 @@ console.log("chiffre du jour : OK");
   if (!p2.some((x) => x.startsWith("Formules creuses"))) throw new Error("tics non détectés");
   console.log("dates et tics : OK");
 }
+// Jugements de valeur refusés hors citation
+{
+  const { controler } = await import("../src/pipeline.js");
+  const src = [{ texte: "Il a dit : heureusement personne n'est blessé." }];
+  if (!controler(["La police agit à juste titre [1]."], [], src).some((x) => x.startsWith("Jugement"))) throw new Error("jugement non détecté");
+  if (controler(["Il a dit : « heureusement personne n'est blessé » [1]."], [], src).some((x) => x.startsWith("Jugement"))) throw new Error("citation prise pour un jugement");
+  console.log("jugements : OK");
+}

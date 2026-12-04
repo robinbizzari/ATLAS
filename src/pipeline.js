@@ -22,7 +22,7 @@ export const FLUX = [
 ];
 // Liste blanche (domaines). C = actualité ; A et B servent aux ressources et aux sources de fond.
 export const LISTE_BLANCHE = {
-  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "aljazeera.com", "radio-canada.ca", "letemps.ch", "euronews.com", "jeuneafrique.com", "dw.com", "spiegel.de", "politico.eu", "rts.ch", "lapresse.ca", "africanews.com", "rtbf.be", "dailymaverick.co.za", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
+  C: ["afp.com", "france24.com", "liberation.fr", "ouest-france.fr", "bbc.co.uk", "bbc.com", "theguardian.com", "aljazeera.com", "radio-canada.ca", "letemps.ch", "euronews.com", "jeuneafrique.com", "dw.com", "spiegel.de", "politico.eu", "rts.ch", "lapresse.ca", "africanews.com", "rtbf.be", "dailymaverick.co.za", "kyivindependent.com", "meduza.io", "scmp.com", "thehindu.com", "elpais.com", "lorientlejour.com", "japantimes.co.jp", "batimes.com.ar", "rfi.fr", "francetvinfo.fr", "franceinfo.fr", "lemonde.fr", "lesechos.fr", "lefigaro.fr", "courrierinternational.com"],
   A: ["insee.fr", "ined.fr", "banque-france.fr", "ec.europa.eu", "un.org", "worldbank.org", "banquemondiale.org", "imf.org", "oecd.org", "iea.org", "ipcc.ch", "meteofrance.com", "meteofrance.fr", "brgm.fr"],
   B: ["geoconfluences.ens-lyon.fr", "vie-publique.fr", "ladocumentationfrancaise.fr", "diplomatie.gouv.fr", "ifri.org", "iris-france.org", "frstrategie.org", "sciencespo.fr", "diploweb.com", "arte.tv", "lejournal.cnrs.fr", "legrandcontinent.eu", "ecfr.eu", "crisisgroup.org", "thediplomat.com", "foreignpolicy.com", "theconversation.com"],
 };
@@ -33,7 +33,8 @@ export const domaineAutorise = (u) => {
 export const ORIENTES = {
   "Le Figaro": "ligne centre droit", "Libération": "ligne de gauche", "The Guardian": "ligne centre gauche",
   "Al Jazeera": "financée par l'État qatari", "Jeune Afrique": "proximité reprochée avec certains pouvoirs africains",
-  "Le Grand Continent": "point de vue pro-européen", "ECFR": "point de vue pro-européen", "Foreign Policy": "point de vue américain",
+  "Le Grand Continent": "point de vue pro-européen", "The Kyiv Independent": "média ukrainien, point de vue national", "Meduza": "média russe indépendant en exil, opposé au Kremlin",
+  "South China Morning Post": "propriété du groupe chinois Alibaba", "L'Orient-Le Jour": "quotidien libanais francophone", "ECFR": "point de vue pro-européen", "Foreign Policy": "point de vue américain",
 };
 export const enTete = (s, i) => `=== [${i + 1}] ${s.media}${ORIENTES[s.media] ? ` (SOURCE ORIENTÉE : ${ORIENTES[s.media]})` : ""} — ${s.titre}\n${s.texte}`;
 const REGLE_ORIENTES = `SOURCES ORIENTÉES : certaines sources portent la mention « SOURCE ORIENTÉE ». N'en tire un fait que s'il est aussi rapporté par une source non orientée ; sinon, attribue-le explicitement (« selon Al Jazeera… ») ou laisse-le de côté. N'en reprends jamais le vocabulaire, les qualificatifs ni l'angle : décris les faits dans des termes neutres, et donne à chaque camp la même place.`;
@@ -141,12 +142,13 @@ Règles :
 - Importance internationale et intérêt pédagogique (programmes d'histoire-géographie et de HGGSP, culture géopolitique).
 - Interdit : sport, faits divers, people, culture, insolite, météo, politique intérieure française.
 - Trois sujets bien distincts (régions ou thèmes différents).
+- Pour chaque sujet, inclus si possible un article d'un média du pays ou de la région concernés (par exemple Jeune Afrique ou Africanews pour l'Afrique, The Kyiv Independent pour l'Ukraine), pour faire entendre leur point de vue.
 - UN sujet = UN événement ou UNE question. Ne fusionne jamais deux affaires différentes dans un même sujet, même si elles concernent les mêmes pays.
 - Donne en priorité les articles les plus riches et les plus variés (médias différents, pays différents, au moins une analyse de fond si elle existe).
 - Évite les sujets des derniers articles : ${recents.length ? recents.map((r) => `« ${r.titre} »`).join(" ; ") : "aucun"}, sauf événement majeur.
 - Fils possibles : ${FILS.map((f) => f.id).join(", ")} (ou null).
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
-Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"articles":[ids]}]}`;
+Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"recherche":"3 à 6 mots-clés en anglais pour retrouver les articles plus anciens qui expliquent l'origine de l'affaire","articles":[ids]}]}`;
 
 // Longueur visée selon la matière : environ 250 mots par source lue en entier, entre 1 000 et 2 400 mots (≈ 15 min au maximum).
 export const cibleMots = (sources) => Math.max(1000, Math.min(2400, 600 + 250 * sources.filter((x) => !x.court).length));
@@ -171,6 +173,7 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 - Les analyses de fond (Diploweb, IRIS, Le Grand Continent, The Conversation, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents. S'il y a une analyse de fond, une section entière doit en tirer le recul historique ou géographique.
 - Un fil conducteur unique : tout l'article répond à la question centrale. Pas de juxtaposition de deux affaires sans lien démontré.
 - L'équilibre : chaque camp (États, gouvernements, organisations) a sa position exposée avec la même précision, et figure dans "acteurs". Si les sources ne donnent la position que d'un camp, écris-le dans « Ce que les sources ne disent pas ».
+- Les points de vue des pays concernés : quand une source vient d'un média du pays ou de la région, fais entendre comment l'événement y est vu, en l'attribuant (« pour le quotidien sud-africain Daily Maverick… »).
 - La géopolitique, pas le people : la vie privée des personnes n'apparaît que si elle a une portée politique démontrée, et alors en termes sobres.
 - UN TEXTE HUMAIN : écris comme un journaliste, pas comme une machine. Ouvre sur du concret (un lieu, une personne, une scène, une déclaration tirée des sources). Fais entendre les acteurs par leurs déclarations attribuées. Alterne phrases courtes et longues. Relie les paragraphes par la logique (cause, conséquence, contraste) plutôt que par des connecteurs plaqués. Interdits : « dans un contexte de », « il convient de noter », « il est important de souligner », « crucial », « enjeu majeur », « en somme », « en définitive », « force est de constater », « véritable », « sans précédent » (sauf si la source le dit), les énumérations systématiques en trois, les questions rhétoriques en série, les intertitres du type « X : entre Y et Z ».
 - Rien ne sort de nulle part : chaque personne est présentée à sa première mention (fonction, pays), chaque entreprise ou organisation (ce qu'elle fait, pourquoi elle est dans l'affaire), chaque sigle développé, chaque événement cité expliqué en une phrase. Si les sources ne permettent pas d'expliquer une entité, n'en parle pas, ou écris clairement que les sources ne précisent pas son rôle.
@@ -233,7 +236,7 @@ ${sources.map((s, i) => `[${i + 1}] ${s.media} : ${s.texte.slice(0, Math.floor(3
 Un fait absent des sources ci-dessous n'est « bloquant » que s'il est précis (nom, chiffre, date, déclaration) ET introuvable dans les affirmations et les sources ; une source pouvant être tronquée, ne signale pas les généralités de contexte.
 
 Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problemes":[{"gravite":"bloquant ou mineur","description":"..."}]}
-« bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
+« bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, jugement de valeur de l'auteur (« à juste titre », « heureusement »…), détail de vie privée sans portée politique, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
 
 // ---------- Filtre programmé ----------
 export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []),
@@ -277,6 +280,8 @@ export function controler(textes, affirmations, sources) {
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
+  const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/\b(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)\b/gi);
+  if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
   for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1])))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
   return p;
