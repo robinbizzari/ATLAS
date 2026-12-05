@@ -57,3 +57,13 @@ console.log("chiffre du jour : OK");
   if (controler(["Il a dit : « heureusement personne n'est blessé » [1]."], [], src).some((x) => x.startsWith("Jugement"))) throw new Error("citation prise pour un jugement");
   console.log("jugements : OK");
 }
+// Anglais oublié et phrases trop longues
+{
+  const { controler } = await import("../src/pipeline.js");
+  const src = [{ texte: "Peskov a déclaré que Moscou ne doutait pas du document." }];
+  if (!controler(["Dmitri Peskov a declared que Moscou ne doutait pas du document [1]."], [], src).some((x) => x.startsWith("Mots anglais"))) throw new Error("anglais non détecté");
+  if (controler(["Selon The Guardian, Peskov a déclaré que Moscou ne doutait pas du document [1]."], [], src).some((x) => x.startsWith("Mots anglais"))) throw new Error("nom de journal pris pour de l'anglais");
+  const longue = Array(50).fill("mot").join(" ") + ".";
+  if (!controler([longue, longue, longue], [], src).some((x) => x.startsWith("Phrases trop longues"))) throw new Error("phrases longues non détectées");
+  console.log("anglais et longueur des phrases : OK");
+}

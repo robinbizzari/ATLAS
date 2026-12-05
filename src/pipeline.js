@@ -162,14 +162,21 @@ ${sources.map(enTete).join("\n\n")}
 
 ARTICLE À DÉVELOPPER (JSON) :
 ${JSON.stringify(d)}`;
-export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant, au niveau des pages Géopolitique du Monde ou du Monde diplomatique, lu par des lycéens et des candidats à Sciences Po.
+export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant sur le fond mais limpide dans la forme, lu par des lycéens de 16-18 ans et des candidats à Sciences Po. Vise la clarté d'un bon reportage de France Info ou d'un article du Monde expliqué à un lycéen curieux : le lecteur doit tout comprendre à la première lecture, sans dictionnaire.
 Rédige un article approfondi sur : « ${choix.sujet} ».
 
 CE QUI FAIT UN BON ARTICLE ATLAS
 - Une attaque concrète qui fait voir l'enjeu (un lieu, un chiffre, un paradoxe), puis l'annonce claire de ce que l'article explique.
 - Les faits du moment, puis leur mise en perspective : l'histoire, la géographie (échelles locale, régionale, mondiale), les ressources, les rapports de force.
 - Les acteurs avec leurs intérêts, leurs objectifs déclarés et leurs contraintes ; les points de vue divergents, attribués à ceux qui les portent.
-- Des intertitres qui disent quelque chose (pas « Contexte », mais une idée). Des paragraphes denses, des phrases variées, aucune formule creuse (« dans un contexte de », « il convient de noter »).
+- Des intertitres courts et simples qui disent une idée (« Milei veut négocier seul », pas « La passe d'armes de Montevideo et la tentation du bilatéralisme »).
+- LA CLARTÉ AVANT TOUT :
+  · une idée par phrase, 25 mots en moyenne, jamais plus de 40 ;
+  · des verbes concrets plutôt que des noms abstraits (« le Brésil veut protéger ses usines », pas « la préservation de la production marchande nationale ») ;
+  · aucun mot rare quand un mot courant existe (« envies » plutôt que « velléités », « règles » plutôt que « cadre normatif », « affrontement » plutôt que « passe d'armes ») ;
+  · chaque terme technique (union douanière, tarif extérieur commun, transbordement, règles d'origine, présidence pro tempore…) est expliqué en mots simples à sa première apparition, avec un exemple si possible ;
+  · pas d'images ampoulées (« théâtre maritime », « bocal protectionniste ») sauf citation attribuée.
+- Écris en français correct : aucun mot anglais (les sources anglaises sont traduites entièrement), accords et conjugaisons vérifiés.
 - Les analyses de fond (Diploweb, IRIS, Le Grand Continent, The Conversation, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents. S'il y a une analyse de fond, une section entière doit en tirer le recul historique ou géographique.
 - Un fil conducteur unique : tout l'article répond à la question centrale. Pas de juxtaposition de deux affaires sans lien démontré.
 - L'équilibre : chaque camp (États, gouvernements, organisations) a sa position exposée avec la même précision, et figure dans "acteurs". Si les sources ne donnent la position que d'un camp, écris-le dans « Ce que les sources ne disent pas ».
@@ -201,9 +208,9 @@ FORMAT JSON
 "sections":[{"id":"court-identifiant","titre":"intertitre parlant","paragraphes":["...","..."]}],
 "retenir":["3 à 5 idées à retenir, chacune sourcée [n]"],
 "acteurs":[{"nom":"...","role":"rôle et intérêts [n]","declare":"objectifs déclarés si connus [n] ou \\"\\"","contraintes":"[n] ou \\"\\""}],
-"chrono":[{"date":"date complète et absolue, du plus ancien au plus récent (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
+"chrono":[{"date":"date complète et absolue avec l'année, uniquement des événements passés (les échéances futures vont dans « Perspectives »), du plus ancien au plus récent (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
 "perspectives":["2 ou 3 scénarios formulés comme des hypothèses, appuyés sur les sources [n]"],
-"oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une idée argumentée (pas un simple thème) — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique directement utiles pour CE sujet (jamais une notion sans rapport, comme « façade maritime » pour une affaire de puces)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
+"oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une phrase complète qui affirme une idée (sujet + verbe : « La Russie utilise un faux pour diviser ses adversaires »), jamais un groupe nominal — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique directement utiles pour CE sujet (jamais une notion sans rapport, comme « façade maritime » pour une affaire de puces)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
 "chiffre":{"valeur":"le chiffre le plus frappant, tel qu'écrit dans la source (ex. 79 ou 1,5)","unite":"unité courte","phrase":"une phrase qui explique ce chiffre","source":n,"extrait":"passage copié mot pour mot qui contient ce chiffre"},
 "affirmations":[{"texte":"le fait vérifiable","source":n,"extrait":"passage copié mot pour mot"}]}
 Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords réels entre sources (n'en invente pas : s'il n'y en a pas, dis que les sources concordent), informations manquantes ou non vérifiables, camps dont la position n'est pas rapportée.`;
@@ -280,6 +287,13 @@ export function controler(textes, affirmations, sources) {
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
+  // Mots anglais restés dans la traduction (« a declared », « historically »…)
+  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
+  if (anglais) p.push(`Mots anglais à traduire : ${[...new Set(anglais.map((x) => x.toLowerCase()))].join(", ")}.`);
+  // Lisibilité : phrases trop longues
+  const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);
+  const longues = phrases.filter((n) => n > 45).length, moyenne = phrases.reduce((a, b) => a + b, 0) / Math.max(1, phrases.length);
+  if (longues > 2 || moyenne > 28) p.push(`Phrases trop longues pour un lycéen (${Math.round(moyenne)} mots en moyenne, ${longues} de plus de 45 mots) : coupe-les, une idée par phrase.`);
   const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)(?!\p{L})/giu);
   if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);

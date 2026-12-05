@@ -96,8 +96,14 @@ async function contexte(sujet) {
   if (!sujet.recherche) return [];
   try {
     const q = `${sujet.recherche} (${DOMAINES_CONTEXTE.map((d) => `domain:${d}`).join(" OR ")})`;
-    const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=20&timespan=3months&sort=hybridrel`, { signal: AbortSignal.timeout(20000) });
-    const d = await r.json();
+    // GDELT impose une demande toutes les 5 secondes au plus : pause, et un second essai si besoin.
+    let d = null;
+    for (let essai = 0; essai < 2 && !d; essai++) {
+      await new Promise((ok) => setTimeout(ok, 7000 * (essai + 1)));
+      const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=20&timespan=3months&sort=hybridrel`, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+      const t = r ? await r.text() : "";
+      try { d = JSON.parse(t); } catch { if (essai) throw new Error(t ? t.slice(0, 80) : "pas de réponse"); }
+    }
     const deja = new Set(sujet.articles.map((a) => a.url));
     const trouves = (d.articles || []).filter((a) => domaineAutorise(a.url) && !deja.has(a.url)).slice(0, 6)
       .map((a) => ({ media: `${a.domain} (contexte)`, analyse: true, titre: a.title, url: a.url, resume: "" }));
