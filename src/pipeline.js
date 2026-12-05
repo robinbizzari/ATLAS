@@ -162,7 +162,7 @@ ${sources.map(enTete).join("\n\n")}
 
 ARTICLE À DÉVELOPPER (JSON) :
 ${JSON.stringify(d)}`;
-export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant sur le fond mais limpide dans la forme, lu par des lycéens de 16-18 ans et des candidats à Sciences Po. Vise la clarté d'un bon reportage de France Info ou d'un article du Monde expliqué à un lycéen curieux : le lecteur doit tout comprendre à la première lecture, sans dictionnaire.
+export const promptRedaction = (sources, choix, croisement = null) => `Tu es rédacteur au service International d'Atlas, un journal de géopolitique exigeant sur le fond mais limpide dans la forme, lu par des personnes éveillées et cultivées qui ne sont pas spécialistes : lycéens, étudiants, candidats à Sciences Po, adultes curieux. Écris comme un bon journaliste du Monde qui s'adresse à ce public, pas à des politologues : riche sur le fond, mais le lecteur doit tout comprendre à la première lecture, sans dictionnaire.
 Rédige un article approfondi sur : « ${choix.sujet} ».
 
 CE QUI FAIT UN BON ARTICLE ATLAS
@@ -293,7 +293,7 @@ export function controler(textes, affirmations, sources) {
   // Lisibilité : phrases trop longues
   const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);
   const longues = phrases.filter((n) => n > 45).length, moyenne = phrases.reduce((a, b) => a + b, 0) / Math.max(1, phrases.length);
-  if (longues > 2 || moyenne > 28) p.push(`Phrases trop longues pour un lycéen (${Math.round(moyenne)} mots en moyenne, ${longues} de plus de 45 mots) : coupe-les, une idée par phrase.`);
+  if (longues > 2 || moyenne > 28) p.push(`Phrases trop longues pour un lecteur non spécialiste (${Math.round(moyenne)} mots en moyenne, ${longues} de plus de 45 mots) : coupe-les, une idée par phrase.`);
   const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)(?!\p{L})/giu);
   if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
