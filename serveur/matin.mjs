@@ -91,15 +91,15 @@ Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 
 // Recherche de contexte : articles plus anciens (3 derniers mois) des sites de la liste blanche, via l'index de presse GDELT (gratuit, sans clé).
 // ponytail: GDELT seul ; si son service tombe, l'article se fait sans contexte supplémentaire.
-const DOMAINES_CONTEXTE = ["lemonde.fr", "rfi.fr", "france24.com", "franceinfo.fr", "bbc.com", "theconversation.com", "legrandcontinent.eu", "courrierinternational.com", "iris-france.org", "diploweb.com"];
+const DOMAINES_CONTEXTE = ["lemonde.fr", "rfi.fr", "france24.com", "bbc.com", "theconversation.com", "legrandcontinent.eu"];
 async function contexte(sujet) {
   if (!sujet.recherche) return [];
   try {
-    const q = `${sujet.recherche} (${DOMAINES_CONTEXTE.map((d) => `domain:${d}`).join(" OR ")})`;
+    const q = `${sujet.recherche.replace(/[^\p{L}\p{N} -]/gu, " ").split(/\s+/).filter((w) => w.length > 2).slice(0, 5).join(" ")} (${DOMAINES_CONTEXTE.map((d) => `domain:${d}`).join(" OR ")})`;
     // GDELT impose une demande toutes les 5 secondes au plus : pause, et un second essai si besoin.
     let d = null;
     for (let essai = 0; essai < 2 && !d; essai++) {
-      await new Promise((ok) => setTimeout(ok, 7000 * (essai + 1)));
+      await new Promise((ok) => setTimeout(ok, 12000 * (essai + 1)));
       const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=20&timespan=3months&sort=hybridrel`, { signal: AbortSignal.timeout(30000) }).catch(() => null);
       const t = r ? await r.text() : "";
       try { d = JSON.parse(t); } catch { if (essai) throw new Error(t ? t.slice(0, 80) : "pas de réponse"); }

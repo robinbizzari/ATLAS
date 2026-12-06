@@ -67,3 +67,11 @@ console.log("chiffre du jour : OK");
   if (!controler([longue, longue, longue], [], src).some((x) => x.startsWith("Phrases trop longues"))) throw new Error("phrases longues non détectées");
   console.log("anglais et longueur des phrases : OK");
 }
+// Texte abîmé par le modèle
+{
+  const { controler } = await import("../src/pipeline.js");
+  const src = [{ texte: "Cet accord devait poser les bases d'une stabilisation." }];
+  if (!controler(["Cet accord devait poser les bases d me stabilisation [1]."], [], src).some((x) => x.startsWith("Texte abîmé"))) throw new Error("texte abîmé non détecté");
+  if (controler(["Il me semble que cet accord devait poser les bases d'une stabilisation [1]."], [], src).some((x) => x.startsWith("Texte abîmé"))) throw new Error("faux positif « il me semble »");
+  console.log("texte abîmé : OK");
+}

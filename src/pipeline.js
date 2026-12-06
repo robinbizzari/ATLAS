@@ -112,7 +112,9 @@ export async function gemini(env, prompt, temperature = 0.3, modele = env.GEMINI
       }).catch((e) => ({ ok: false, status: 504, text: async () => e.message }));
       if (r.ok) {
         const d = await r.json();
-        return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "");
+        // JSON mal formé (arrive parfois sur les longs articles) : on redemande au modèle suivant au lieu de perdre le sujet.
+        try { return jsonSouple(d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || ""); }
+        catch (e) { erreur = new Error(`réponse de ${m} illisible : ${e.message}`); continue; }
       }
       const txt = await r.text();
       erreur = new Error(/PerDay/.test(txt) ? `Gemini : quota gratuit du jour épuisé pour ${m} (20 demandes par jour, remis à zéro vers 9 h, heure de Paris)` : `Gemini ${r.status} (${m}) : ${txt.slice(0, 200)}`);
@@ -287,6 +289,9 @@ export function controler(textes, affirmations, sources) {
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
+  // Texte abîmé par le modèle (« d me stabilisation », « il s me s'agissait »)
+  const abimes = tout.match(/(?<!\p{L})(d|s|l|n|j|c|qu|à) me (?=\p{L})/giu);
+  if (abimes) p.push(`Texte abîmé à réécrire (mots manquants autour de « me ») : ${abimes.length} endroit(s).`);
   // Mots anglais restés dans la traduction (« a declared », « historically »…)
   const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
   if (anglais) p.push(`Mots anglais à traduire : ${[...new Set(anglais.map((x) => x.toLowerCase()))].join(", ")}.`);
