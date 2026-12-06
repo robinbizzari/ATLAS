@@ -388,3 +388,8 @@ select, input, textarea { max-width: 100%; box-sizing: border-box; }
 .dossier .toc { margin-top: 1.4em; }
 @media (max-width: 760px) { .une-interieur { padding-left: 18px; padding-right: 18px; } }
 .toc ol { list-style: none; padding-left: 0; }
+/* Repères en tête d'article */
+.reperes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 8px; }
+.reperes div { background: var(--papier-2); border-radius: 10px; padding: 10px 12px; }
+.reperes dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ocre); font-weight: 700; }
+.reperes dd { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; }

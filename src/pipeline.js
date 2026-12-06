@@ -182,6 +182,8 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 - Les analyses de fond (Diploweb, IRIS, Le Grand Continent, The Conversation, fiches Atlas) servent à la mise en perspective ; les médias d'actualité, aux faits récents. S'il y a une analyse de fond, une section entière doit en tirer le recul historique ou géographique.
 - Un fil conducteur unique : tout l'article répond à la question centrale. Pas de juxtaposition de deux affaires sans lien démontré.
 - L'équilibre : chaque camp (États, gouvernements, organisations) a sa position exposée avec la même précision, et figure dans "acteurs". Si les sources ne donnent la position que d'un camp, écris-le dans « Ce que les sources ne disent pas ».
+- LE POURQUOI : une section entière (intitulée par exemple « Pourquoi le Rwanda soutient le M23 ») explique les motivations profondes de chaque acteur principal — intérêts économiques, sécurité, ressources, histoire, politique intérieure — d'après les sources et les analyses de fond, en attribuant les interprétations (« selon l'IRIS… »). Si les sources ne le disent pas, écris-le dans « Ce que les sources ne disent pas ».
+- Pas de liste de noms : une personne n'est nommée que si elle joue un rôle dans l'histoire racontée. Une série de nominations ou de responsables secondaires se résume en une phrase (« Félix Tshisekedi a remplacé plusieurs chefs militaires »).
 - Les points de vue des pays concernés : quand une source vient d'un média du pays ou de la région, fais entendre comment l'événement y est vu, en l'attribuant (« pour le quotidien sud-africain Daily Maverick… »).
 - La géopolitique, pas le people : la vie privée des personnes n'apparaît que si elle a une portée politique démontrée, et alors en termes sobres.
 - UN TEXTE HUMAIN : écris comme un journaliste, pas comme une machine. Ouvre sur du concret (un lieu, une personne, une scène, une déclaration tirée des sources). Fais entendre les acteurs par leurs déclarations attribuées. Alterne phrases courtes et longues. Relie les paragraphes par la logique (cause, conséquence, contraste) plutôt que par des connecteurs plaqués. Interdits : « dans un contexte de », « il convient de noter », « il est important de souligner », « crucial », « enjeu majeur », « en somme », « en définitive », « force est de constater », « véritable », « sans précédent » (sauf si la source le dit), les énumérations systématiques en trois, les questions rhétoriques en série, les intertitres du type « X : entre Y et Z ».
@@ -208,6 +210,7 @@ RÈGLES IMPÉRATIVES
 FORMAT JSON
 {"titre":"titre clair (max 110 caractères)","question":"la question centrale à laquelle répond l'article","categorie":"une catégorie courte (ex. Énergie, Conflits, Élections, Environnement, Commerce, Démographie)","resume":"chapeau de 2 à 3 phrases, sourcé",
 "sections":[{"id":"court-identifiant","titre":"intertitre parlant","paragraphes":["...","..."]}],
+"reperes":[{"lib":"Où","val":"lieu précis et pays [n]"},{"lib":"Qui","val":"les principaux acteurs [n]"},{"lib":"Depuis quand","val":"début de l'affaire [n]"},{"lib":"Chiffre clé","val":"un chiffre tiré des sources [n]"}],
 "retenir":["3 à 5 idées à retenir, chacune sourcée [n]"],
 "acteurs":[{"nom":"...","role":"rôle et intérêts [n]","declare":"objectifs déclarés si connus [n] ou \\"\\"","contraintes":"[n] ou \\"\\""}],
 "chrono":[{"date":"date complète et absolue avec l'année, uniquement des événements passés (les échéances futures vont dans « Perspectives »), du plus ancien au plus récent (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
@@ -248,7 +251,7 @@ Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problem
 « bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, jugement de valeur de l'auteur (« à juste titre », « heureusement »…), détail de vie privée sans portée politique, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
 
 // ---------- Filtre programmé ----------
-export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []),
+export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])]), ...(d.retenir || []), ...(d.reperes || []).flatMap((r) => [r?.lib, r?.val]),
   ...(d.acteurs || []).flatMap((a) => [a.nom, a.role, a.declare, a.contraintes]), ...(d.chrono || []).flatMap((c) => [c.date, c.fait, c.explication]), ...(d.perspectives || []),
   d.oral?.problematique, ...(d.oral?.plan || []), ...(d.oral?.notions || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
 

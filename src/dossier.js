@@ -36,7 +36,11 @@ export function versStructure(d) {
   const acteurs = d.acteurs?.length ? { id: "acteurs", titre: "Les acteurs et leurs intérêts", html: `<ul class="acteurs">${d.acteurs.map((a) => `<li><b>${esc(a.nom)}</b> : ${T(a.role)}${a.declare ? ` <i>Objectifs déclarés :</i> ${T(a.declare)}` : ""}${a.contraintes ? ` <i>Contraintes :</i> ${T(a.contraintes)}` : ""}</li>`).join("")}</ul>` } : null;
   const persp = d.perspectives?.length ? { id: "perspectives", titre: "Perspectives (hypothèses)", html: `<p>Ces scénarios sont des <b>hypothèses</b>, pas des prédictions.</p><ol>${d.perspectives.map((p) => `<li>${T(p)}</li>`).join("")}</ol>` } : null;
   // Un seul format : tout le contenu, dans l'ordre de lecture.
+  // Repères : où, qui, depuis quand, chiffre clé — pour situer le sujet en dix secondes.
+  const reperes = (d.reperes || []).filter((r) => r && r.lib && r.val).slice(0, 4);
+  const blocReperes = reperes.length ? { id: "reperes", titre: "Repères", html: `<dl class="reperes">${reperes.map((r) => `<div><dt>${esc(r.lib)}</dt><dd>${T(r.val)}</dd></div>`).join("")}</dl>` } : null;
   const blocs = [
+    ...(blocReperes ? [blocReperes] : []),
     ...sections.filter((s) => s.id !== "limites" && !/ne disent pas/i.test(s.titre)),
     ...(acteurs ? [acteurs] : []),
     ...(d.chrono?.length ? [{ id: "chrono", bloc: "chrono", titre: "Chronologie" }] : []),
