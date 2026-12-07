@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { domaineAutorise, sansBiais, enTete, ORIENTES, cibleMots, motsArticle, promptDeveloppement,
+import { promptNote, sansBiais, enTete, ORIENTES, cibleMots, motsArticle, promptDeveloppement,
   FLUX, lireFlux, gemini, redacteur, verificatrice, promptChoix, promptRedaction, promptCorrection, promptVerif,
   filtrer, tousTextes, chiffreVerifie, lireSources, ficheDeFond, norm, jourParis, FILS_SENSIBLES,
 } from "../src/pipeline.js";
@@ -89,34 +89,25 @@ Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 {"faits_confirmes":[{"fait":"fait rapporté par au moins deux sources","sources":[n,n]}],"faits_isoles":[{"fait":"fait rapporté par une seule source","source":n}],
 "desaccords":[{"sujet":"...","versions":[{"version":"...","source":n}]}],"acteurs":["acteur : ce que les sources disent de ses intérêts [n]"],"angles":["mise en perspective possible d'après les analyses de fond [n]"]}`;
 
-// Recherche de contexte : articles plus anciens (3 derniers mois) des sites de la liste blanche, via l'index de presse GDELT (gratuit, sans clé).
-// ponytail: GDELT seul ; si son service tombe, l'article se fait sans contexte supplémentaire.
-const DOMAINES_CONTEXTE = ["lemonde.fr", "rfi.fr", "france24.com", "bbc.com", "theconversation.com", "legrandcontinent.eu"];
+// Contexte : les articles déjà publiés par Atlas sur le même sujet (même guerre ou élection suivie, même fil, ou pays principal commun).
+let ARCHIVES = [];
+const cleSujet = (x) => x.lien || x.fil || (x.pays || [])[0] || null;
+function memeSujet(x, r) {
+  if (x.lien && r.lien) return x.lien === r.lien;
+  return (x.fil && r.fil === x.fil) || ((x.pays || [])[0] && (r.pays || [])[0] === x.pays[0]);
+}
 async function contexte(sujet) {
-  if (!sujet.recherche) return [];
-  try {
-    const q = `${sujet.recherche.replace(/[^\p{L}\p{N} -]/gu, " ").split(/\s+/).filter((w) => w.length > 2).slice(0, 5).join(" ")} (${DOMAINES_CONTEXTE.map((d) => `domain:${d}`).join(" OR ")})`;
-    // GDELT impose une demande toutes les 5 secondes au plus : pause, et un second essai si besoin.
-    let d = null;
-    for (let essai = 0; essai < 2 && !d; essai++) {
-      await new Promise((ok) => setTimeout(ok, 12000 * (essai + 1)));
-      const r = await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=20&timespan=3months&sort=hybridrel`, { signal: AbortSignal.timeout(30000) }).catch(() => null);
-      const t = r ? await r.text() : "";
-      try { d = JSON.parse(t); } catch { if (essai) throw new Error(t ? t.slice(0, 80) : "pas de réponse"); }
-    }
-    const deja = new Set(sujet.articles.map((a) => a.url));
-    const trouves = (d.articles || []).filter((a) => domaineAutorise(a.url) && !deja.has(a.url)).slice(0, 6)
-      .map((a) => ({ media: `${a.domain} (contexte)`, analyse: true, titre: a.title, url: a.url, resume: "" }));
-    const lus = await lireSources(trouves, 4);
-    await note(`Recherche de contexte « ${sujet.recherche} » : ${lus.filter((x) => !x.court).length} article(s) de fond ajouté(s).`);
-    return lus.filter((x) => !x.court);
-  } catch (e) { await note(`Recherche de contexte impossible : ${e.message}`); return []; }
+  const lies = ARCHIVES.filter((r) => r.texte && memeSujet(sujet, r)).slice(0, 2);
+  if (lies.length) await note(`Contexte : ${lies.length} article(s) précédent(s) d'Atlas relu(s) (${lies.map((r) => r.date).join(", ")}).`);
+  return lies.map((r) => ({ media: `Atlas (article du ${r.date})`, analyse: true, titre: r.titre, url: `${SITE}/dossiers/${r.slug}`, texte: r.texte }));
 }
 
 async function traiter(sujet) {
   const lus = [...await lireSources(sujet.articles, 12), ...await contexte(sujet)];
   const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
   const complets = lus.filter((x) => !x.court).length;
+  const mediasLus = new Set(lus.filter((x) => !x.analyse).map((x) => x.media)).size;
+  if (mediasLus < 3) return { statut: "rejete", raisons: [`Seulement ${mediasLus} média(s) d'actualité lisible(s) : il en faut au moins trois pour un article solide.`] };
   const neutres = lus.filter((x) => !x.analyse && !ORIENTES[x.media]).length;
   if (!neutres) return { statut: "rejete", raisons: ["Sujet couvert seulement par des médias à ligne marquée : il faut au moins une source d'actualité non orientée."] };
   if (medias.size < 2 || !complets) return { statut: "rejete", raisons: [`${complets} article(s) lisible(s) en entier, ${medias.size} média(s) d'actualité sur ${sujet.articles.length} article(s) : il faut deux médias dont un lisible en entier.`] };
@@ -155,6 +146,19 @@ async function traiter(sujet) {
   }
   if (p.length) return { statut: "rejete", d, raisons: p };
   if (r.graves.length) return { statut: "rejete", d, raisons: r.graves, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
+  // Relecture du rédacteur en chef : en dessous de 8/10, une réécriture ciblée ; en dessous de 7 ensuite, l'article n'est pas publié.
+  const noter = async () => { const n = await gemini(env, promptNote(d), 0.2).catch(() => null); return { note: Number(n?.note) || 0, defauts: (n?.defauts || []).map(String).slice(0, 6) }; };
+  let q = await noter();
+  await note(`Relecture : ${q.note}/10${q.defauts.length ? ` — ${q.defauts.slice(0, 2).join(" ; ")}` : ""}`);
+  if (q.note && q.note < 8 && q.defauts.length) {
+    const mieux = await redacteur(env, promptCorrection(d, q.defauts.map((x) => `Amélioration demandée par le rédacteur en chef : ${x}`), lus), 0.3).catch(() => null);
+    if (mieux?.sections?.length && !filtrer(mieux, lus).length) {
+      const avant = d; d = mieux;
+      const r2 = await verifier();
+      if (r2.graves.length) d = avant; else { r = r2; q = await noter(); await note(`Après réécriture : ${q.note}/10.`); }
+    }
+  }
+  if (q.note && q.note < 7) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };
   return { statut: "publie", d, lus, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes || [], sensible: r.sensible, corrige } };
 }
 
@@ -166,14 +170,25 @@ try {
   const articles = listes.flatMap((l) => l.filter((a) => (a.analyse || !a.date || a.date > limite) && !vus.has(a.url) && vus.add(a.url)).slice(0, 8)).slice(0, 400);
   await note(`${articles.length} articles collectés auprès de ${new Set(articles.map((a) => a.media)).size} médias de la liste blanche.`);
   const recents = await appel("/api/serveur/recents");
+  ARCHIVES = recents;
+  const semaine = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const c = await gemini(env, promptChoix(articles, recents), 0.4);
   const sujets = (c.sujets || []).map((x) => {
     const ids = [...new Set((x.articles || []).map(Number))].filter((i) => articles[i - 1]).slice(0, 10);
     return { sujet: String(x.sujet || "").slice(0, 200), fil: FIL_PAR_ID[x.fil] ? x.fil : filPour(x.sujet), lien: CONFLIT_PAR_ID[x.lien] || ELECTION_PAR_ID[x.lien] ? x.lien : null,
       pays: (x.pays || []).filter((p) => index[p]).slice(0, 8), recherche: String(x.recherche || "").slice(0, 120), articles: ids.map((i) => articles[i - 1]) };
-  }).map((x) => ({ ...x, articles: sansBiais(x, x.articles) })).filter((x) => x.sujet && new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size >= 2).slice(0, 3);
+  }).map((x) => ({ ...x, articles: sansBiais(x, x.articles) })).filter((x) => {
+    const medias = new Set(x.articles.filter((a) => !a.analyse).map((a) => a.media)).size;
+    const deja = recents.filter((r) => r.date >= semaine && memeSujet(x, r)).length;
+    if (x.sujet && (medias < 4 || deja >= 2)) note(`Écarté : « ${x.sujet} » (${medias < 4 ? `${medias} média(s) seulement` : `déjà traité ${deja} fois cette semaine`}).`);
+    return x.sujet && medias >= 4 && deja < 2;
+  }).slice(0, 6);
   await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
+  const traites = [];
   for (const sujet of sujets) {
+    if (publies >= 3) break;
+    if (traites.some((t) => memeSujet(sujet, t))) continue; // pas deux articles sur le même sujet le même jour
+    traites.push(sujet);
     try {
       const r = await traiter(sujet);
       const titre = r.d?.titre || sujet.sujet;

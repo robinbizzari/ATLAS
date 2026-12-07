@@ -138,16 +138,18 @@ export const promptChoix = (articles, recents) => `Tu es rédacteur en chef d'At
 Voici des articles des dernières 48 heures (id, média, titre, résumé) :
 ${articles.map((a, i) => `${i + 1}. [${a.media}${a.analyse ? ", analyse de fond" : ""}] ${a.titre} — ${a.resume}`).join("\n")}
 
-Choisis jusqu'à TROIS sujets pour les articles approfondis du jour, du plus important au moins important.
+Propose jusqu'à SIX sujets candidats pour les articles approfondis du jour, du plus important au moins important (les trois meilleurs qui passeront les contrôles seront publiés).
 Règles :
-- Chaque sujet est traité par au moins DEUX médias d'actualité différents : donne 3 à 7 identifiants d'articles d'au moins deux médias. Ajoute aussi les analyses de fond (Diploweb, IRIS) qui éclairent vraiment le sujet, s'il y en a.
+- Chaque sujet est traité par au moins QUATRE médias d'actualité différents : donne 5 à 10 identifiants d'articles d'au moins quatre médias. Un sujet couvert par moins de quatre médias n'est pas assez documenté : ne le propose pas. Ajoute aussi les analyses de fond (Diploweb, IRIS) qui éclairent vraiment le sujet, s'il y en a.
 - Importance internationale et intérêt pédagogique (programmes d'histoire-géographie et de HGGSP, culture géopolitique).
 - Interdit : sport, faits divers, people, culture, insolite, météo, politique intérieure française.
-- Trois sujets bien distincts (régions ou thèmes différents).
+- Des sujets bien distincts (régions ou thèmes différents).
 - Pour chaque sujet, inclus si possible un article d'un média du pays ou de la région concernés (par exemple Jeune Afrique ou Africanews pour l'Afrique, The Kyiv Independent pour l'Ukraine), pour faire entendre leur point de vue.
 - UN sujet = UN événement ou UNE question. Ne fusionne jamais deux affaires différentes dans un même sujet, même si elles concernent les mêmes pays.
 - Donne en priorité les articles les plus riches et les plus variés (médias différents, pays différents, au moins une analyse de fond si elle existe).
-- Évite les sujets des derniers articles : ${recents.length ? recents.map((r) => `« ${r.titre} »`).join(" ; ") : "aucun"}, sauf événement majeur.
+- ROTATION : un même sujet (même guerre, même crise, même pays principal) ne peut pas être traité plus de deux fois en sept jours. Articles publiés ces sept derniers jours :
+${recents.filter((r) => r.date >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).map((r) => `  - ${r.date} : « ${r.titre} »${r.lien ? ` (lien ${r.lien})` : ""}`).join("\n") || "  aucun"}
+  Varie les régions du monde : Afrique, Asie, Amériques, Europe, Moyen-Orient.
 - Fils possibles : ${FILS.map((f) => f.id).join(", ")} (ou null).
 - Guerres suivies (lien) : ${CONFLITS.map((c) => c.id).join(", ")}. Élections suivies (lien) : ${ELECTIONS.map((e) => e.id).join(", ")}. Sinon lien = null.
 Réponds en JSON : {"sujets":[{"sujet":"...","fil":"... ou null","lien":"... ou null","pays":["codes ISO alpha-3 des 1 à 8 pays principaux"],"recherche":"3 à 6 mots-clés en anglais pour retrouver les articles plus anciens qui expliquent l'origine de l'affaire","articles":[ids]}]}`;
@@ -220,6 +222,17 @@ FORMAT JSON
 "affirmations":[{"texte":"le fait vérifiable","source":n,"extrait":"passage copié mot pour mot"}]}
 Entre 3 et 7 sections. La dernière s'intitule « Ce que les sources ne disent pas » : désaccords réels entre sources (n'en invente pas : s'il n'y en a pas, dis que les sources concordent), informations manquantes ou non vérifiables, camps dont la position n'est pas rapportée.`;
 
+// Relecture du rédacteur en chef : note sur 10 selon la grille d'Atlas (un article publié doit valoir au moins 8).
+export const promptNote = (d) => `Tu es rédacteur en chef exigeant d'Atlas, journal de géopolitique pour lecteurs cultivés non spécialistes (lycéens, étudiants, candidats à Sciences Po). Note cet article sur 10 avec cette grille, 2 points par critère :
+1. CLARTÉ : compréhensible à la première lecture, phrases courtes, termes techniques expliqués, aucune information qui sort de nulle part.
+2. UN SEUL SUJET : un fil conducteur, pas une juxtaposition de dépêches.
+3. LE POURQUOI : les motivations profondes et les causes (histoire, intérêts, ressources, sécurité) sont réellement expliquées, pas seulement les faits du jour.
+4. ÉQUILIBRE : chaque camp exposé avec la même précision, aucun jugement de l'auteur.
+5. INTÉRÊT POUR L'ORAL : le lecteur sort avec une idée claire, une problématique et un plan argumenté utilisables devant un jury.
+Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"note": nombre, "defauts": ["défauts précis et corrigeables, avec le passage concerné"]}
+
+ARTICLE (JSON) :
+${JSON.stringify({ titre: d.titre, question: d.question, resume: d.resume, sections: d.sections, oral: d.oral })}`;
 export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant ou en reformulant les passages concernés, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
 PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}

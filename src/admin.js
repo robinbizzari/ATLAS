@@ -38,7 +38,12 @@ export async function api(request, env, url, ctx) {
   if (url.pathname.startsWith("/api/serveur/")) {
     if (!env.SERVEUR_CLE || !egal(request.headers.get("x-atlas-cle") || "", env.SERVEUR_CLE)) return json({ erreur: "Clé du serveur invalide." }, 401);
     const b = request.method === "POST" ? await request.json().catch(() => ({})) : {};
-    if (url.pathname === "/api/serveur/recents") return json((await env.DB.prepare("SELECT titre, date FROM dossiers WHERE statut = 'publie' ORDER BY date DESC, id DESC LIMIT 8").all()).results);
+    if (url.pathname === "/api/serveur/recents") { // archives des 30 derniers jours : rotation des sujets et contexte des nouveaux articles
+      const rows = (await env.DB.prepare("SELECT slug, titre, date, contenu FROM dossiers WHERE statut = 'publie' AND date >= date('now', '-30 days') ORDER BY date DESC, id DESC LIMIT 60").all()).results;
+      return json(rows.map((r) => { let c = {}; try { c = JSON.parse(r.contenu); } catch {}
+        return { slug: r.slug, titre: r.titre, date: r.date, fil: c.fil || null, lien: c.lien || null, pays: c.pays || [], resume: c.resume || "",
+          texte: [c.resume, ...(c.sections || []).flatMap((s) => [s.titre, ...(s.paragraphes || [])])].join("\n").replace(/\s*\[\d+\]/g, "").slice(0, 7000) }; }));
+    }
     if (url.pathname === "/api/serveur/ia") { // relecture par une IA d'une autre famille (Workers AI), comme dans le circuit Cloudflare
       const out = await env.AI.run(env.MODELE_VERIF || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: b.messages, max_tokens: 3000, temperature: 0 });
       return json({ response: out?.response ?? out });
