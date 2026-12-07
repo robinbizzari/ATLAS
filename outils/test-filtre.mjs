@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { filtrer, extraireTexte, domaineAutorise } from "../src/pipeline.js";
 const sources = [{ texte: "Le détroit d'Ormuz voit passer environ 20 millions de barils par jour, selon l'Agence internationale de l'énergie. Le ministre a déclaré : « nous ne céderons pas »." }, { texte: "Le Qatar mène une médiation entre les deux pays depuis le mois de juillet." }];
 const ok = { titre: "Ormuz", question: "Pourquoi ?", resume: "Un détroit clé [1].", retenir: ["a [1]", "b [2]", "c [1]"],
-  sections: [{ niveau: 3, titre: "L'essentiel", paragraphes: ["Environ 20 millions de barils par jour [1]. Le ministre a dit « nous ne céderons pas » [1]."] }, { niveau: 7, titre: "Contexte", paragraphes: ["Médiation du Qatar [2]."] }, { titre: "Limites", paragraphes: ["Les sources divergent peu."] }],
+  sections: [{ niveau: 3, titre: "L'essentiel", paragraphes: ["Environ 20 millions de barils par jour [1]. Le ministre a dit « nous ne céderons pas » [1]."] }, { niveau: 7, titre: "Pourquoi le Qatar arbitre", paragraphes: ["Médiation du Qatar [2]."] }, { titre: "Limites", paragraphes: ["Les sources divergent peu."] }],
   affirmations: [
     { texte: "20 millions de barils par jour", source: 1, extrait: "environ 20 millions de barils par jour" },
     { texte: "citation", source: 1, extrait: "nous ne céderons pas" },
@@ -74,4 +74,11 @@ console.log("chiffre du jour : OK");
   if (!controler(["Cet accord devait poser les bases d me stabilisation [1]."], [], src).some((x) => x.startsWith("Texte abîmé"))) throw new Error("texte abîmé non détecté");
   if (controler(["Il me semble que cet accord devait poser les bases d'une stabilisation [1]."], [], src).some((x) => x.startsWith("Texte abîmé"))) throw new Error("faux positif « il me semble »");
   console.log("texte abîmé : OK");
+}
+// Structure éditoriale exigée
+{
+  const sans = filtrer({ ...ok, sections: ok.sections.map((s) => ({ ...s, titre: s.titre.replace(/^Pourquoi/, "Ce que veut") })), chrono: [{ date: "Septembre", fait: "x", source: 1 }] }, sources);
+  if (!sans.some((x) => x.includes("« Pourquoi »"))) throw new Error("section Pourquoi non exigée");
+  if (!sans.some((x) => x.startsWith("Dates de la chronologie sans année"))) throw new Error("date sans année non détectée");
+  console.log("structure éditoriale : OK");
 }

@@ -262,6 +262,13 @@ export function filtrer(d, sources) {
   if ((d.sections || []).length < 3) p.push("Au moins 3 sections.");
   if ((d.retenir || []).length < 3) p.push("Au moins 3 idées à retenir.");
   if ((d.affirmations || []).length < 4) p.push("Trop peu d'affirmations vérifiables (au moins 4).");
+  // Structure exigée par la ligne éditoriale
+  if (!(d.sections || []).some((s) => /^pourquoi\b/i.test(String(s.titre || "").trim())))
+    p.push("Il manque la section dont l'intertitre commence par « Pourquoi » : elle explique les motivations profondes des acteurs, d'après les sources.");
+  const sansAnnee = (d.chrono || []).filter((c) => !/\b(19|20)\d\d\b/.test(String(c.date || ""))).map((c) => `« ${c.date} »`);
+  if (sansAnnee.length) p.push(`Dates de la chronologie sans année : ${sansAnnee.join(", ")}. Écris la date complète avec l'année.`);
+  if ((d.oral?.notions || []).some((n) => /^g[ée]opolitique$/i.test(String(n).trim()))) p.push("« Géopolitique » n'est pas une notion à maîtriser : choisis des notions précises liées au sujet.");
+  if (/sources? orient[ée]es?/i.test(tousTextes(d).join(" "))) p.push("Ne mentionne jamais l'étiquette interne « source orientée » dans l'article : attribue simplement (« selon Libération »).");
   return [...new Set([...p, ...controler(tousTextes(d), d.affirmations, sources)])].slice(0, 25);
 }
 

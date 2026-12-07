@@ -39,13 +39,14 @@ export function versStructure(d) {
   // Repères : où, qui, depuis quand, chiffre clé — pour situer le sujet en dix secondes.
   const reperes = (d.reperes || []).filter((r) => r && r.lib && r.val).slice(0, 4);
   const blocReperes = reperes.length ? { id: "reperes", titre: "Repères", html: `<dl class="reperes">${reperes.map((r) => `<div><dt>${esc(r.lib)}</dt><dd>${T(r.val)}</dd></div>`).join("")}</dl>` } : null;
+  const finale = (s) => s.id === "limites" || /ne-disent-pas/.test(s.id || "") || /ne (disent|précisent) pas/i.test(s.titre || "");
   const blocs = [
     ...(blocReperes ? [blocReperes] : []),
-    ...sections.filter((s) => s.id !== "limites" && !/ne disent pas/i.test(s.titre)),
+    ...sections.filter((s) => !finale(s)),
     ...(acteurs ? [acteurs] : []),
     ...(d.chrono?.length ? [{ id: "chrono", bloc: "chrono", titre: "Chronologie" }] : []),
     persp,
-    ...sections.filter((s) => s.id === "limites" || /ne disent pas/i.test(s.titre)),
+    ...sections.filter(finale),
     ...(d.oral ? [{ id: "oral", bloc: "oral", titre: "Pour l'oral de Sciences Po" }] : []),
     retenir(5),
   ].filter(Boolean);
