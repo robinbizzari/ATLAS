@@ -146,7 +146,7 @@ async function traiter(sujet) {
   }
   if (p.length) return { statut: "rejete", d, raisons: p };
   if (r.graves.length) return { statut: "rejete", d, raisons: r.graves, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
-  // Relecture du rédacteur en chef : en dessous de 8/10, une réécriture ciblée ; en dessous de 7 ensuite, l'article n'est pas publié.
+  // Relecture du rédacteur en chef : en dessous de 8/10, une réécriture ciblée ; toujours en dessous de 8 ensuite, l'article n'est pas publié.
   const noter = async () => { const n = await gemini(env, promptNote(d), 0.2).catch(() => null); return { note: Number(n?.note) || 0, defauts: (n?.defauts || []).map(String).slice(0, 6) }; };
   let q = await noter();
   await note(`Relecture : ${q.note}/10${q.defauts.length ? ` — ${q.defauts.slice(0, 2).join(" ; ")}` : ""}`);
@@ -158,7 +158,7 @@ async function traiter(sujet) {
       if (r2.graves.length) d = avant; else { r = r2; q = await noter(); await note(`Après réécriture : ${q.note}/10.`); }
     }
   }
-  if (q.note && q.note < 7) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };
+  if (q.note && q.note < 8) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };
   return { statut: "publie", d, lus, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes || [], sensible: r.sensible, corrige } };
 }
 
