@@ -211,11 +211,11 @@ RÈGLES IMPÉRATIVES
 
 FORMAT JSON
 {"titre":"titre clair (max 110 caractères)","question":"la question centrale à laquelle répond l'article","categorie":"une catégorie courte (ex. Énergie, Conflits, Élections, Environnement, Commerce, Démographie)","resume":"chapeau de 2 à 3 phrases, sourcé",
-"sections":[{"id":"court-identifiant","titre":"intertitre parlant","paragraphes":["...","..."]}],
+"sections":[{"id":"court-identifiant","titre":"intertitre parlant","paragraphes":["...","..."]}] — dans cet ordre : 1) « Ce qu'il faut savoir… » (origine de l'affaire), 2) le récit de l'actualité (une ou deux sections), 3) une section dont l'intertitre COMMENCE par « Pourquoi » (motivations profondes des acteurs), 4) en dernier « Ce que les sources ne disent pas »,
 "reperes":[{"lib":"Où","val":"lieu précis et pays [n]"},{"lib":"Qui","val":"les principaux acteurs [n]"},{"lib":"Depuis quand","val":"début de l'affaire [n]"},{"lib":"Chiffre clé","val":"un chiffre tiré des sources [n]"}],
 "retenir":["3 à 5 idées à retenir, chacune sourcée [n]"],
-"acteurs":[{"nom":"...","role":"rôle et intérêts [n]","declare":"objectifs déclarés si connus [n] ou \\"\\"","contraintes":"[n] ou \\"\\""}],
-"chrono":[{"date":"date complète et absolue avec l'année, uniquement des événements passés (les échéances futures vont dans « Perspectives »), du plus ancien au plus récent (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
+"acteurs":[{"nom":"...","role":"rôle et intérêts, en phrase complète avec un sujet [n]","declare":"objectifs déclarés, en phrase complète avec un sujet (« Il affirme… ») [n] ou \\"\\"","contraintes":"en phrase complète avec un sujet (« Le groupe fait face à… ») [n] ou \\"\\""}],
+"chrono":[{"date":"date complète et absolue avec l'année, uniquement des événements passés (les échéances futures vont dans « Perspectives »), du plus ancien au plus récent ; si la source ne donne que le mois, écris seulement le mois et l'année, n'invente jamais un jour (« 23 novembre 2026 », jamais « onze jours après » ni « mardi précédent »)","fait":"...","source":n,"explication":"1 à 2 phrases pour le lecteur qui ne connaît rien au sujet : ce qu'est cet événement, qui sont les acteurs, pourquoi il compte [n]"}],
 "perspectives":["2 ou 3 scénarios formulés comme des hypothèses, appuyés sur les sources [n]"],
 "oral":{"problematique":"une problématique d'oral, sous forme de question qui oppose deux idées","plan":["I. Une phrase complète qui affirme une idée (sujet + verbe : « La Russie utilise un faux pour diviser ses adversaires »), jamais un groupe nominal — avec l'exemple tiré de l'article","II. L'idée qui nuance ou s'oppose — avec son exemple","III. (facultatif) le dépassement"],"notions":["3 à 5 notions de géopolitique directement utiles pour CE sujet (jamais une notion sans rapport, comme « façade maritime » pour une affaire de puces)"],"question_piege":"une question qu'un jury pourrait poser","reponse":"réponse courte appuyée sur les sources"},
 "chiffre":{"valeur":"le chiffre le plus frappant, tel qu'écrit dans la source (ex. 79 ou 1,5)","unite":"unité courte","phrase":"une phrase qui explique ce chiffre","source":n,"extrait":"passage copié mot pour mot qui contient ce chiffre"},
@@ -229,11 +229,12 @@ export const promptNote = (d) => `Tu es rédacteur en chef exigeant d'Atlas, jou
 3. LE POURQUOI : les motivations profondes et les causes (histoire, intérêts, ressources, sécurité) sont réellement expliquées, pas seulement les faits du jour.
 4. ÉQUILIBRE : chaque camp exposé avec la même précision, aucun jugement de l'auteur.
 5. INTÉRÊT POUR L'ORAL : le lecteur sort avec une idée claire, une problématique et un plan argumenté utilisables devant un jury.
+Ne compte PAS comme défauts les conventions d'Atlas : les références [1], [2] après les faits, la section finale « Ce que les sources ne disent pas » et les rubriques acteurs, chronologie et oral. Signale en revanche comme défauts à corriger toute faute d'orthographe ou de grammaire et toute digression hors du sujet.
 Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"note": nombre, "defauts": ["défauts précis et corrigeables, avec le passage concerné"]}
 
 ARTICLE (JSON) :
 ${JSON.stringify({ titre: d.titre, question: d.question, resume: d.resume, sections: d.sections, oral: d.oral })}`;
-export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant ou en reformulant les passages concernés, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
+export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant, en reformulant ou, si un problème le demande (section manquante, contexte absent), en AJOUTANT le passage ou la section nécessaire à partir des sources, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
 PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
@@ -268,8 +269,35 @@ export const tousTextes = (d) => [d.titre, d.question, d.resume, ...(d.sections 
   ...(d.acteurs || []).flatMap((a) => [a.nom, a.role, a.declare, a.contraintes]), ...(d.chrono || []).flatMap((c) => [c.date, c.fait, c.explication]), ...(d.perspectives || []),
   d.oral?.problematique, ...(d.oral?.plan || []), ...(d.oral?.notions || []), d.oral?.question_piege, d.oral?.reponse].filter((x) => typeof x === "string");
 
+// Mise en forme automatique avant contrôle : références groupées « [2,9] » éclatées en « [2][9] »,
+// et extraits presque exacts remplacés par la phrase réelle de la source (Gemini recopie parfois approximativement).
+export function reparer(d, sources) {
+  if (!d || typeof d !== "object") return d;
+  const eclater = (x) => typeof x === "string" ? x.replace(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]/g, (m, l) => l.split(/\s*[,;]\s*/).map((n) => `[${n}]`).join("")) : Array.isArray(x) ? x.map(eclater) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, eclater(v)])) : x;
+  d = eclater(d);
+  const mots = (t) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+  for (const a of d.affirmations || []) {
+    const src = sources[(a.source || 0) - 1];
+    if (!src || !a.extrait || norm(src.texte).includes(norm(a.extrait))) continue;
+    const cible = new Set(mots(a.extrait));
+    if (cible.size < 3) continue;
+    let meilleure = null, score = 0;
+    for (const ph of src.texte.split(/(?<=[.!?»])\s+/)) {
+      const m = new Set(mots(ph)); let commun = 0;
+      for (const w of cible) if (m.has(w)) commun++;
+      const sc = commun / cible.size;
+      if (sc > score && ph.length < 600) { score = sc; meilleure = ph.trim(); }
+    }
+    // Les chiffres de l'extrait doivent aussi être dans la phrase retenue
+    const chiffres = (a.extrait.match(/\d+/g) || []).every((n) => meilleure?.includes(n));
+    if (meilleure && score >= 0.75 && chiffres) a.extrait = meilleure;
+  }
+  return d;
+}
+
 export function filtrer(d, sources) {
   if (!d || typeof d !== "object") return ["Réponse de la rédactrice illisible."];
+  Object.assign(d, reparer(d, sources));
   const p = [];
   if (!d.titre || !d.question || !d.resume) p.push("Titre, question centrale ou résumé manquant.");
   if ((d.sections || []).length < 3) p.push("Au moins 3 sections.");

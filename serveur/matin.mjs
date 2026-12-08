@@ -92,9 +92,13 @@ Croise-les, sans rien ajouter qui n'y figure pas. Réponds en JSON :
 // Contexte : les articles déjà publiés par Atlas sur le même sujet (même guerre ou élection suivie, même fil, ou pays principal commun).
 let ARCHIVES = [];
 const cleSujet = (x) => x.lien || x.fil || (x.pays || [])[0] || null;
+// Grandes puissances présentes partout : elles ne suffisent pas à dire que deux sujets se ressemblent.
+const PARTOUT = new Set(["USA", "CHN", "RUS", "FRA", "GBR", "DEU"]);
 function memeSujet(x, r) {
-  if (x.lien && r.lien) return x.lien === r.lien;
-  return (x.fil && r.fil === x.fil) || ((x.pays || [])[0] && (r.pays || [])[0] === x.pays[0]);
+  if (x.lien && r.lien && x.lien === r.lien) return true;
+  if (x.fil && r.fil === x.fil) return true;
+  const a = (x.pays || []).slice(0, 3).filter((p) => !PARTOUT.has(p)), b = new Set((r.pays || []).slice(0, 3).filter((p) => !PARTOUT.has(p)));
+  return a.some((p) => b.has(p));
 }
 async function contexte(sujet) {
   const lies = ARCHIVES.filter((r) => r.texte && memeSujet(sujet, r)).slice(0, 2);

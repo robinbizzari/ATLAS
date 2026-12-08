@@ -82,3 +82,12 @@ console.log("chiffre du jour : OK");
   if (!sans.some((x) => x.startsWith("Dates de la chronologie sans année"))) throw new Error("date sans année non détectée");
   console.log("structure éditoriale : OK");
 }
+// Réparations automatiques : références groupées et extraits approximatifs
+{
+  const { reparer } = await import("../src/pipeline.js");
+  const src = [{ texte: "Le procès s'ouvre lundi. Vincent Bolloré encourt jusqu'à dix ans de prison dans cette affaire, selon le parquet." }, { texte: "x" }];
+  const d = reparer({ resume: "Un procès [1,2].", affirmations: [{ source: 1, extrait: "Vincent Bolloré encourt jusqu'à dix ans de prison dans ce dossier" }] }, src);
+  if (d.resume !== "Un procès [1][2].") throw new Error("références groupées non éclatées : " + d.resume);
+  if (!d.affirmations[0].extrait.startsWith("Vincent Bolloré encourt jusqu'à dix ans de prison dans cette affaire")) throw new Error("extrait non réparé");
+  console.log("réparations : OK");
+}
