@@ -106,6 +106,16 @@ async function contexte(sujet) {
   return lies.map((r) => ({ media: `Atlas (article du ${r.date})`, analyse: true, titre: r.titre, url: `${SITE}/dossiers/${r.slug}`, texte: r.texte }));
 }
 
+// Une correction renvoie parfois un dossier incomplet : les rubriques oubliées (idées à retenir, acteurs, chronologie, oral…) sont reprises de la version précédente.
+const completer = (nouveau, ancien) => {
+  if (!nouveau || typeof nouveau !== "object") return nouveau;
+  for (const [k, v] of Object.entries(ancien || {})) {
+    const n = nouveau[k];
+    if (n === undefined || n === null || n === "" || (Array.isArray(n) && !n.length && Array.isArray(v) && v.length)) nouveau[k] = v;
+  }
+  return nouveau;
+};
+
 async function traiter(sujet) {
   const lus = [...await lireSources(sujet.articles, 12), ...await contexte(sujet)];
   const medias = new Set(lus.filter((x) => !x.analyse).map((x) => x.media));
@@ -138,12 +148,13 @@ async function traiter(sujet) {
       ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "")).map((x) => x.description)];
     const mineurs = (v.problemes || []).filter((x) => !/bloq/i.test(x.gravite || "")).map((x) => x.description);
     // Sujet sensible : les réserves mineures déclenchent aussi une correction, mais seules les erreurs réelles empêchent la publication.
-    return { v, sensible, graves, pb: [...graves, ...(sensible ? mineurs : [])] };
+    // Les réserves mineures de la vérificatrice (souvent « pourrait être… mais ne semble pas ») ne déclenchent plus de correction : seules les erreurs réelles en coûtent une.
+    return { v, sensible, graves, mineurs, pb: graves };
   };
   let r = p.length ? null : await verifier();
   for (let tour = 1; tour <= 2 && (p.length || r.pb.length); tour++) { // deux corrections au plus
     await note(`Correction ${tour} demandée : ${(p.length ? p : r.pb).slice(0, 3).join(" ; ")}`);
-    const corrigee = await redacteur(env, promptCorrection(d, p.length ? p : r.pb, lus), 0.2).catch(() => null);
+    const corrigee = completer(await redacteur(env, promptCorrection(d, p.length ? p : r.pb, lus), 0.2).catch(() => null), d);
     if (corrigee?.sections?.length) { d = corrigee; corrige = true; }
     p = filtrer(d, lus);
     r = p.length ? null : await verifier();
@@ -155,11 +166,13 @@ async function traiter(sujet) {
   let q = await noter();
   await note(`Relecture : ${q.note}/10${q.defauts.length ? ` — ${q.defauts.slice(0, 2).join(" ; ")}` : ""}`);
   if (q.note && q.note < 8 && q.defauts.length) {
-    const mieux = await redacteur(env, promptCorrection(d, q.defauts.map((x) => `Amélioration demandée par le rédacteur en chef : ${x}`), lus), 0.3).catch(() => null);
-    if (mieux?.sections?.length && !filtrer(mieux, lus).length) {
+    const mieux = completer(await redacteur(env, promptCorrection(d, q.defauts.map((x) => `Amélioration demandée par le rédacteur en chef : ${x}`), lus), 0.3).catch(() => null), d);
+    const pbMieux = mieux?.sections?.length ? filtrer(mieux, lus) : ["réponse vide"];
+    if (pbMieux.length) await note(`Réécriture écartée (version précédente gardée) : ${pbMieux.slice(0, 2).join(" ; ")}`);
+    if (mieux?.sections?.length && !pbMieux.length) {
       const avant = d; d = mieux;
       const r2 = await verifier();
-      if (r2.graves.length) d = avant; else { r = r2; q = await noter(); await note(`Après réécriture : ${q.note}/10.`); }
+      if (r2.graves.length) { d = avant; await note(`Réécriture écartée par la vérification : ${r2.graves.slice(0, 2).join(" ; ")}`); } else { r = r2; q = await noter(); await note(`Après réécriture : ${q.note}/10.`); }
     }
   }
   if (q.note && q.note < 7) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };

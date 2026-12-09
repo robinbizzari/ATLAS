@@ -91,3 +91,10 @@ console.log("chiffre du jour : OK");
   if (!d.affirmations[0].extrait.startsWith("Vincent Bolloré encourt jusqu'à dix ans de prison dans cette affaire")) throw new Error("extrait non réparé");
   console.log("réparations : OK");
 }
+// L'année en cours n'est pas un chiffre inventé
+{
+  const { controler, jourParis } = await import("../src/pipeline.js");
+  const an = jourParis().slice(0, 4);
+  if (controler([`Le texte est publié le 6 décembre ${an} [1].`], [], [{ texte: "Publié mardi." }]).some((x) => x.includes(`« ${an} »`))) throw new Error("année en cours refusée");
+  console.log("année en cours : OK");
+}

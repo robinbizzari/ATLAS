@@ -230,6 +230,7 @@ export const promptNote = (d) => `Tu es rédacteur en chef exigeant d'Atlas, jou
 4. ÉQUILIBRE : chaque camp exposé avec la même précision, aucun jugement de l'auteur.
 5. INTÉRÊT POUR L'ORAL : le lecteur sort avec une idée claire, une problématique et un plan argumenté utilisables devant un jury.
 Ne compte PAS comme défauts les conventions d'Atlas : les références [1], [2] après les faits, la section finale « Ce que les sources ne disent pas » et les rubriques acteurs, chronologie et oral. Signale en revanche comme défauts à corriger toute faute d'orthographe ou de grammaire et toute digression hors du sujet.
+Ne juge PAS l'exactitude des faits avec tes propres connaissances : l'article porte sur l'actualité de fin 2026, postérieure à ce que tu sais, et chaque fait a déjà été vérifié contre les sources (un nom ou une fonction qui te surprend n'est pas une erreur). Ne signale que les incohérences internes à l'article.
 Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"note": nombre, "defauts": ["défauts précis et corrigeables, avec le passage concerné"]}
 
 ARTICLE (JSON) :
@@ -334,6 +335,8 @@ export function controler(textes, affirmations, sources) {
   const MOIS = "janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre";
   for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").replace(new RegExp(`\\b(1er|[12]?\\d|3[01])\\s+(${MOIS})`, "gi"), "$2").matchAll(/\d[\d\s.,]*\d|\d/g)) {
     const n = m[0].replace(/[\s  ]/g, "");
+    // L'année en cours et la précédente servent à dater (la chronologie l'exige) : elles ne sont pas contrôlées.
+    if (n === jourParis().slice(0, 4) || n === String(+jourParis().slice(0, 4) - 1)) continue;
     if (n.length && !(n.length === 1 && /^[1-5]$/.test(n))) nombres.add(n);
   }
   const brut = sources.map((x) => norm(x.texte).replace(/\s/g, "")).join(" ");
