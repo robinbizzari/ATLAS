@@ -98,3 +98,10 @@ console.log("chiffre du jour : OK");
   if (controler([`Le texte est publié le 6 décembre ${an} [1].`], [], [{ texte: "Publié mardi." }]).some((x) => x.includes(`« ${an} »`))) throw new Error("année en cours refusée");
   console.log("année en cours : OK");
 }
+// « en 2026, 351 personnes » : deux nombres, pas « 2026,351 »
+{
+  const { controler } = await import("../src/pipeline.js");
+  const p = controler(["En 2026, 351 personnes ont été tuées [1]."], [], [{ texte: "Au total, 351 personnes ont été tuées." }]);
+  if (p.some((x) => x.includes("2026,351"))) throw new Error("nombres fusionnés");
+  console.log("virgule et nombres : OK");
+}

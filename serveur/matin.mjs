@@ -162,7 +162,17 @@ async function traiter(sujet) {
   if (p.length) return { statut: "rejete", d, raisons: p };
   if (r.graves.length) return { statut: "rejete", d, raisons: r.graves, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes, sensible: r.sensible } };
   // Relecture du rédacteur en chef : en dessous de 8/10, une réécriture ciblée ; en dessous de 7 ensuite, l'article n'est pas publié.
-  const noter = async () => { const n = await gemini(env, promptNote(d), 0.2).catch(() => null); return { note: Number(n?.note) || 0, defauts: (n?.defauts || []).map(String).slice(0, 6) }; };
+  // Fautes d'orthographe relevées par la relecture : corrigées directement dans le texte, sans réécriture.
+  const corrigerOrthographe = (liste) => {
+    let json = JSON.stringify(d), faites = 0;
+    for (const c of (Array.isArray(liste) ? liste : []).slice(0, 20)) {
+      const avant = String(c?.avant || ""), apres = String(c?.apres || "");
+      if (avant.length < 3 || !apres || avant === apres || /[\[\]"\\]/.test(avant + apres) || !json.includes(avant)) continue;
+      json = json.split(avant).join(apres); faites++;
+    }
+    if (faites) { d = JSON.parse(json); note(`Orthographe : ${faites} correction(s) appliquée(s).`); }
+  };
+  const noter = async () => { const n = await gemini(env, promptNote(d), 0.2).catch(() => null); corrigerOrthographe(n?.orthographe); return { note: Number(n?.note) || 0, defauts: (n?.defauts || []).map(String).slice(0, 6) }; };
   let q = await noter();
   await note(`Relecture : ${q.note}/10${q.defauts.length ? ` — ${q.defauts.slice(0, 2).join(" ; ")}` : ""}`);
   if (q.note && q.note < 8 && q.defauts.length) {
@@ -199,7 +209,7 @@ try {
     const deja = recents.filter((r) => r.date >= semaine && memeSujet(x, r)).length;
     if (x.sujet && (medias < 4 || deja >= 2)) note(`Écarté : « ${x.sujet} » (${medias < 4 ? `${medias} média(s) seulement` : `déjà traité ${deja} fois cette semaine`}).`);
     return x.sujet && medias >= 4 && deja < 2;
-  }).slice(0, 6);
+  }).sort((a, b) => recents.filter((r) => r.date >= semaine && memeSujet(a, r)).length - recents.filter((r) => r.date >= semaine && memeSujet(b, r)).length).slice(0, 6); // sujets neufs d'abord
   await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
   const traites = [];
   for (const sujet of sujets) {

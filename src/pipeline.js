@@ -231,7 +231,7 @@ export const promptNote = (d) => `Tu es rédacteur en chef exigeant d'Atlas, jou
 5. INTÉRÊT POUR L'ORAL : le lecteur sort avec une idée claire, une problématique et un plan argumenté utilisables devant un jury.
 Ne compte PAS comme défauts les conventions d'Atlas : les références [1], [2] après les faits, la section finale « Ce que les sources ne disent pas » et les rubriques acteurs, chronologie et oral. Signale en revanche comme défauts à corriger toute faute d'orthographe ou de grammaire et toute digression hors du sujet.
 Ne juge PAS l'exactitude des faits avec tes propres connaissances : l'article porte sur l'actualité de fin 2026, postérieure à ce que tu sais, et chaque fait a déjà été vérifié contre les sources (un nom ou une fonction qui te surprend n'est pas une erreur). Ne signale que les incohérences internes à l'article.
-Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"note": nombre, "defauts": ["défauts précis et corrigeables, avec le passage concerné"]}
+Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"note": nombre, "defauts": ["défauts précis et corrigeables, avec le passage concerné"], "orthographe": [{"avant": "mot ou groupe fautif exactement tel qu'écrit", "apres": "correction"}]}
 
 ARTICLE (JSON) :
 ${JSON.stringify({ titre: d.titre, question: d.question, resume: d.resume, sections: d.sections, oral: d.oral })}`;
@@ -333,7 +333,8 @@ export function controler(textes, affirmations, sources) {
   const nombres = new Set();
   // Les jours d'une date (« 23 novembre ») peuvent être calculés par la rédaction : ils ne sont pas contrôlés.
   const MOIS = "janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre";
-  for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").replace(new RegExp(`\\b(1er|[12]?\\d|3[01])\\s+(${MOIS})`, "gi"), "$2").matchAll(/\d[\d\s.,]*\d|\d/g)) {
+  // « en 2026, 351 personnes » : une virgule suivie d'une espace sépare deux nombres (en français, la virgule décimale n'a pas d'espace).
+  for (const t of textes) for (const m of t.replace(/\[\d+\]/g, "").replace(/,\s+/g, " ; ").replace(new RegExp(`\\b(1er|[12]?\\d|3[01])\\s+(${MOIS})`, "gi"), "$2").matchAll(/\d[\d\s.,]*\d|\d/g)) {
     const n = m[0].replace(/[\s  ]/g, "");
     // L'année en cours et la précédente servent à dater (la chronologie l'exige) : elles ne sont pas contrôlées.
     if (n === jourParis().slice(0, 4) || n === String(+jourParis().slice(0, 4) - 1)) continue;
@@ -352,7 +353,7 @@ export function controler(textes, affirmations, sources) {
   // Lisibilité : phrases trop longues
   const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);
   const longues = phrases.filter((n) => n > 45).length, moyenne = phrases.reduce((a, b) => a + b, 0) / Math.max(1, phrases.length);
-  if (longues > 2 || moyenne > 28) p.push(`Phrases trop longues pour un lecteur non spécialiste (${Math.round(moyenne)} mots en moyenne, ${longues} de plus de 45 mots) : coupe-les, une idée par phrase.`);
+  if (longues > 2 || moyenne > 26) p.push(`Phrases trop longues pour un lecteur non spécialiste (${Math.round(moyenne)} mots en moyenne, ${longues} de plus de 45 mots) : coupe-les, une idée par phrase.`);
   const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)(?!\p{L})/giu);
   if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
