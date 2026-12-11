@@ -97,8 +97,10 @@ const PARTOUT = new Set(["USA", "CHN", "RUS", "FRA", "GBR", "DEU"]);
 function memeSujet(x, r) {
   if (x.lien && r.lien && x.lien === r.lien) return true;
   if (x.fil && r.fil === x.fil) return true;
-  const a = (x.pays || []).slice(0, 3).filter((p) => !PARTOUT.has(p)), b = new Set((r.pays || []).slice(0, 3).filter((p) => !PARTOUT.has(p)));
-  return a.some((p) => b.has(p));
+  // Pays principal = premier pays cité hors grandes puissances. Comparer tous les pays cités était trop large :
+  // le Liban, cité en passant dans les articles sur Israël et le Golfe, se retrouvait bloqué sans avoir jamais été traité.
+  const principal = (y) => (y.pays || []).find((p) => !PARTOUT.has(p)) || (y.pays || [])[0];
+  return Boolean(principal(x)) && principal(x) === principal(r);
 }
 async function contexte(sujet) {
   const lies = ARCHIVES.filter((r) => r.texte && memeSujet(sujet, r)).slice(0, 2);
