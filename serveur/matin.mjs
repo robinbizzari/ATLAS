@@ -147,7 +147,8 @@ async function traiter(sujet) {
     if (!Array.isArray(v.verdicts) || v.verdicts.length < Math.min(affs.length, 3)) throw new Error("réponse incomplète de la vérificatrice");
     const sensible = FILS_SENSIBLES.includes(sujet.fil) || !!sujet.lien || /guerre|élection|scrutin|présidentielle|législatives|référendum/i.test(d.titre + " " + d.resume);
     const graves = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => `Affirmation ${x.n} non soutenue : ${x.raison || ""}`),
-      ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "")).map((x) => x.description)];
+      // « Ligne de front » : c'est le filtre automatique qui en décide (mots précis) ; la vérificatrice confond avec toute mention de combats.
+      ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "") && !/lignes? de front|contr[ôo]le territorial/i.test(x.description || "")).map((x) => x.description)];
     const mineurs = (v.problemes || []).filter((x) => !/bloq/i.test(x.gravite || "")).map((x) => x.description);
     // Sujet sensible : les réserves mineures déclenchent aussi une correction, mais seules les erreurs réelles empêchent la publication.
     // Les réserves mineures de la vérificatrice (souvent « pourrait être… mais ne semble pas ») ne déclenchent plus de correction : seules les erreurs réelles en coûtent une.

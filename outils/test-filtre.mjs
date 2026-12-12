@@ -105,3 +105,14 @@ console.log("chiffre du jour : OK");
   if (p.some((x) => x.includes("2026,351"))) throw new Error("nombres fusionnés");
   console.log("virgule et nombres : OK");
 }
+// Arrondis admis, idées à retenir complétées
+{
+  const { controler, filtrer } = await import("../src/pipeline.js");
+  const src = [{ texte: "L'épidémie a fait 6 495 morts sur 13 037 cas." }];
+  if (controler(["L'épidémie a fait environ 6 500 morts [1]."], [], src).some((x) => x.includes("6500"))) throw new Error("arrondi refusé");
+  if (!controler(["L'épidémie a fait 9 000 morts [1]."], [], src).some((x) => x.includes("9000"))) throw new Error("chiffre inventé accepté");
+  const d = { ...ok, retenir: [] };
+  filtrer(d, sources);
+  if ((d.retenir || []).length < 1) throw new Error("idées à retenir non complétées");
+  console.log("arrondis et idées à retenir : OK");
+}

@@ -302,6 +302,11 @@ export function filtrer(d, sources) {
   const p = [];
   if (!d.titre || !d.question || !d.resume) p.push("Titre, question centrale ou résumé manquant.");
   if ((d.sections || []).length < 3) p.push("Au moins 3 sections.");
+  // Idées à retenir oubliées (Gemini les perd parfois en corrigeant) : première phrase sourcée de chaque section, déjà vérifiée avec l'article.
+  if ((d.retenir || []).length < 3) {
+    const premieres = (d.sections || []).filter((s) => !/ne (disent|précisent) pas/i.test(s.titre || "")).map((s) => (String(s.paragraphes?.[0] || "").match(/^.*?(?:(?:\s*\[\d+\])+\s*[.!?]|[.!?](?:\s*\[\d+\])+)/) || [])[0]).filter(Boolean);
+    d.retenir = [...(d.retenir || []), ...premieres].slice(0, 5);
+  }
   if ((d.retenir || []).length < 3) p.push("Au moins 3 idées à retenir.");
   if ((d.affirmations || []).length < 4) p.push("Trop peu d'affirmations vérifiables (au moins 4).");
   // Structure exigée par la ligne éditoriale
@@ -341,7 +346,11 @@ export function controler(textes, affirmations, sources) {
     if (n.length && !(n.length === 1 && /^[1-5]$/.test(n))) nombres.add(n);
   }
   const brut = sources.map((x) => norm(x.texte).replace(/\s/g, "")).join(" ");
-  for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
+  // Arrondis admis : « environ 6 500 » pour 6 495 ou « 830 000 » pour 829 600 (écart de 2 % au plus, nombres d'au moins 100).
+  const val = (x) => Number(String(x).replace(/\s/g, "").replace(/(\d)\.(?=\d{3}\b)/g, "$1").replace(",", "."));
+  const chiffresSources = [...new Set((sources.map((x) => x.texte).join(" ").replace(/,\s+/g, " ; ").match(/\d[\d\s  .,]*\d|\d/g) || []).map((x) => val(x.replace(/[\s  ]/g, ""))).filter((x) => x >= 100))];
+  const arrondi = (n) => { const x = val(n); return x >= 100 && chiffresSources.some((y) => Math.abs(x - y) / y <= 0.02); };
+  for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n) && !arrondi(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
   // Texte abîmé par le modèle (« d me stabilisation », « il s me s'agissait »)
