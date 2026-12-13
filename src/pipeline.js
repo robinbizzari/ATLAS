@@ -37,6 +37,8 @@ export const ORIENTES = {
   "South China Morning Post": "propriété du groupe chinois Alibaba", "L'Orient-Le Jour": "quotidien libanais francophone", "ECFR": "point de vue pro-européen", "Foreign Policy": "point de vue américain",
 };
 export const enTete = (s, i) => `=== [${i + 1}] ${s.media}${ORIENTES[s.media] ? ` (SOURCE ORIENTÉE : ${ORIENTES[s.media]})` : ""} — ${s.titre}\n${s.texte}`;
+// Anciens articles d'Atlas fournis en contexte : ils servent au rappel de l'origine de l'affaire, pas de matière à recopier.
+const REGLE_ARCHIVES = `ARTICLES D'ATLAS (sources « Atlas (article du …) ») : ce sont nos propres articles des jours précédents. Sers-t'en seulement pour rappeler en une ou deux phrases l'origine de l'affaire. N'en reprends jamais les anecdotes, les faits divers ni les sujets annexes qui ne concernent pas directement le sujet du jour.`;
 const REGLE_ORIENTES = `SOURCES ORIENTÉES : certaines sources portent la mention « SOURCE ORIENTÉE ». N'en tire un fait que s'il est aussi rapporté par une source non orientée ; sinon, attribue-le explicitement (« selon Al Jazeera… ») ou laisse-le de côté. N'en reprends jamais le vocabulaire, les qualificatifs ni l'angle : décris les faits dans des termes neutres, et donne à chaque camp la même place.`;
 // Al Jazeera (financée par l'État qatari) n'est pas utilisée sur le Golfe et le Proche-Orient, où elle n'est pas neutre.
 const HORS_AJ = /isra[eë]l|gaza|palestin|cisjordanie|hamas|hezbollah|liban|iran|golfe|qatar|arabie|saoudi|[ée]mirats|y[ée]men|houthi|syrie|irak|bahre[iï]n|kowe[iï]t|oman/i;
@@ -195,7 +197,7 @@ CE QUI FAIT UN BON ARTICLE ATLAS
 Exemple du ton attendu (article Atlas sur Ormuz) : « Sur une carte du monde, le détroit d'Ormuz est presque invisible. Il commande pourtant l'accès à l'un des espaces les plus riches en hydrocarbures de la planète [...]. Pour les pays riverains du golfe Persique, Ormuz est la seule sortie vers l'océan. »
 
 SOURCES — tu ne peux utiliser QUE les textes ci-dessous. Toute information absente de ces textes est interdite.
-${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}
+${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}\n${sources.some((x) => /^Atlas \(article/.test(x.media)) ? REGLE_ARCHIVES : ""}
 ${croisement ? `\nCROISEMENT DES SOURCES (préparé avant toi : appuie-toi d'abord sur les faits confirmés par plusieurs sources, et signale les désaccords)\n${JSON.stringify(croisement)}\n` : ""}
 LONGUEUR : vise ${cibleMots(sources)} mots environ (au moins ${Math.round(cibleMots(sources) * 0.85)}), soit 7 à 15 minutes de lecture. Cette longueur est calculée d'après la matière disponible : exploite vraiment les sources (contexte, histoire, géographie, acteurs, chiffres, déclarations, conséquences) au lieu de résumer. Ne délaie jamais par des répétitions ou des formules creuses.
 
@@ -240,7 +242,7 @@ PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
 SOURCES :
-${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}
+${sources.map(enTete).join("\n\n")}\n${REGLE_ORIENTES}\n${sources.some((x) => /^Atlas \(article/.test(x.media)) ? REGLE_ARCHIVES : ""}
 
 DOSSIER À CORRIGER (JSON) :
 ${JSON.stringify(dossier)}
@@ -276,6 +278,7 @@ export function reparer(d, sources) {
   if (!d || typeof d !== "object") return d;
   const eclater = (x) => typeof x === "string" ? x.replace(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]/g, (m, l) => l.split(/\s*[,;]\s*/).map((n) => `[${n}]`).join("")) : Array.isArray(x) ? x.map(eclater) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, eclater(v)])) : x;
   d = eclater(d);
+  if (Array.isArray(d.oral?.notions)) d.oral.notions = d.oral.notions.filter((n) => !/^g[ée]opolitique$/i.test(String(n).trim()));
   const mots = (t) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   for (const a of d.affirmations || []) {
     const src = sources[(a.source || 0) - 1];
@@ -357,7 +360,7 @@ export function controler(textes, affirmations, sources) {
   const abimes = tout.match(/(?<!\p{L})(d|s|l|n|j|c|qu|à) me (?=\p{L})/giu);
   if (abimes) p.push(`Texte abîmé à réécrire (mots manquants autour de « me ») : ${abimes.length} endroit(s).`);
   // Mots anglais restés dans la traduction (« a declared », « historically »…)
-  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
+  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|political|policy|government|between|against|during|would|should|could|without|whether|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
   if (anglais) p.push(`Mots anglais à traduire : ${[...new Set(anglais.map((x) => x.toLowerCase()))].join(", ")}.`);
   // Lisibilité : phrases trop longues
   const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);

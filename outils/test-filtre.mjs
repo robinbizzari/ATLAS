@@ -116,3 +116,11 @@ console.log("chiffre du jour : OK");
   if ((d.retenir || []).length < 1) throw new Error("idées à retenir non complétées");
   console.log("arrondis et idées à retenir : OK");
 }
+// Anglais dans un intertitre, notion vague retirée d'office
+{
+  const { controler, reparer } = await import("../src/pipeline.js");
+  if (!controler(["Le contexte political de la Serbie [1]."], [], [{ texte: "x" }]).some((x) => x.startsWith("Mots anglais"))) throw new Error("« political » non détecté");
+  const d = reparer({ oral: { notions: ["Géopolitique", "Souveraineté"] } }, []);
+  if (d.oral.notions.join() !== "Souveraineté") throw new Error("notion « Géopolitique » non retirée");
+  console.log("anglais et notions : OK");
+}
