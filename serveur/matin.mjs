@@ -105,7 +105,8 @@ function memeSujet(x, r) {
 async function contexte(sujet) {
   const lies = ARCHIVES.filter((r) => r.texte && memeSujet(sujet, r)).slice(0, 2);
   if (lies.length) await note(`Contexte : ${lies.length} article(s) précédent(s) d'Atlas relu(s) (${lies.map((r) => r.date).join(", ")}).`);
-  return lies.map((r) => ({ media: `Atlas (article du ${r.date})`, analyse: true, titre: r.titre, url: `${SITE}/dossiers/${r.slug}`, texte: r.texte }));
+  // Seulement le titre et le résumé : le texte complet faisait recopier d'anciennes anecdotes (Libye, Nvidia…) dans les nouveaux articles.
+  return lies.map((r) => ({ media: `Atlas (article du ${r.date})`, analyse: true, titre: r.titre, url: `${SITE}/dossiers/${r.slug}`, texte: `${r.titre}. ${r.resume || ""}` }));
 }
 
 // Une correction renvoie parfois un dossier incomplet : les rubriques oubliées (idées à retenir, acteurs, chronologie, oral…) sont reprises de la version précédente.
@@ -188,7 +189,7 @@ async function traiter(sujet) {
       if (r2.graves.length) { d = avant; await note(`Réécriture écartée par la vérification : ${r2.graves.slice(0, 2).join(" ; ")}`); } else { r = r2; q = await noter(); await note(`Après réécriture : ${q.note}/10.`); }
     }
   }
-  if (q.note && q.note < 7) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };
+  if (q.note && q.note < 7.5) return { statut: "rejete", d, raisons: [`Qualité insuffisante (${q.note}/10) : ${q.defauts.slice(0, 3).join(" ; ")}`] };
   return { statut: "publie", d, lus, verification: { verdicts: r.v.verdicts, problemes: r.v.problemes || [], sensible: r.sensible, corrige } };
 }
 

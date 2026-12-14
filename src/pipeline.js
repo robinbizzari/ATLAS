@@ -262,7 +262,7 @@ ${texteDossier}
 SOURCES (texte, tronqué si long) :
 ${sources.map((s, i) => `[${i + 1}] ${s.media} : ${s.texte.slice(0, Math.floor(36000 / Math.max(1, sources.length)))}`).join("\n")}
 
-Un fait absent des sources ci-dessous n'est « bloquant » que s'il est précis (nom, chiffre, date, déclaration) ET introuvable dans les affirmations et les sources ; une source pouvant être tronquée, ne signale pas les généralités de contexte.
+Un arrondi n'est pas une erreur (« une quarantaine » pour 41, « environ 6 500 » pour 6 495). Un fait absent des sources ci-dessous n'est « bloquant » que s'il est précis (nom, chiffre, date, déclaration) ET introuvable dans les affirmations et les sources ; une source pouvant être tronquée, ne signale pas les généralités de contexte.
 
 Réponds en JSON : {"verdicts":[{"n":1,"soutenue":true,"raison":"..."}],"problemes":[{"gravite":"bloquant ou mineur","description":"..."}]}
 « bloquant » = information fausse, non sourcée, déformée, opinion présentée comme un fait, jugement de valeur de l'auteur (« à juste titre », « heureusement »…), détail de vie privée sans portée politique, ligne de front. « mineur » = imprécision de style sans erreur factuelle.`;
@@ -315,6 +315,10 @@ export function filtrer(d, sources) {
   // Structure exigée par la ligne éditoriale
   if (!(d.sections || []).some((s) => /^pourquoi\b/i.test(String(s.titre || "").trim())))
     p.push("Il manque la section dont l'intertitre commence par « Pourquoi » : elle explique les motivations profondes des acteurs, d'après les sources.");
+  if (!/^ce qu.il faut savoir/i.test(String(d.sections?.[0]?.titre || "").trim()))
+    p.push("La première section doit s'intituler « Ce qu'il faut savoir… » et raconter l'origine de l'affaire avant l'actualité du jour.");
+  const motsSections = (d.sections || []).flatMap((s) => s.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
+  if (motsSections < 1000) p.push(`Article trop maigre (${motsSections} mots dans les sections, 1 000 au moins) : développe chaque section à partir des sources au lieu de les résumer.`);
   const sansAnnee = (d.chrono || []).filter((c) => !/\b(19|20)\d\d\b/.test(String(c.date || ""))).map((c) => `« ${c.date} »`);
   if (sansAnnee.length) p.push(`Dates de la chronologie sans année : ${sansAnnee.join(", ")}. Écris la date complète avec l'année.`);
   if ((d.oral?.notions || []).some((n) => /^g[ée]opolitique$/i.test(String(n).trim()))) p.push("« Géopolitique » n'est pas une notion à maîtriser : choisis des notions précises liées au sujet.");
@@ -360,7 +364,7 @@ export function controler(textes, affirmations, sources) {
   const abimes = tout.match(/(?<!\p{L})(d|s|l|n|j|c|qu|à) me (?=\p{L})/giu);
   if (abimes) p.push(`Texte abîmé à réécrire (mots manquants autour de « me ») : ${abimes.length} endroit(s).`);
   // Mots anglais restés dans la traduction (« a declared », « historically »…)
-  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|political|policy|government|between|against|during|would|should|could|without|whether|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
+  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|insisted|coverage|warned|claimed|added|political|policy|government|between|against|during|would|should|could|without|whether|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
   if (anglais) p.push(`Mots anglais à traduire : ${[...new Set(anglais.map((x) => x.toLowerCase()))].join(", ")}.`);
   // Lisibilité : phrases trop longues
   const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);
