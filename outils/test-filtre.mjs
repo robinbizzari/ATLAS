@@ -124,3 +124,12 @@ console.log("chiffre du jour : OK");
   if (d.oral.notions.join() !== "Souveraineté") throw new Error("notion « Géopolitique » non retirée");
   console.log("anglais et notions : OK");
 }
+// JSON de Gemini avec virgule finale
+{
+  const m = await import("../src/pipeline.js");
+  if (m.jsonSouple) {
+    const d = m.jsonSouple('```json\n{"sources":[{"nom":"a"},],\n"oral":{"plan":["I"],},}\n```');
+    if (d.oral.plan[0] !== "I") throw new Error("JSON avec virgules finales non réparé");
+    console.log("JSON souple : OK");
+  }
+}

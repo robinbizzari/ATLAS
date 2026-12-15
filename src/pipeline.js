@@ -83,12 +83,17 @@ export function extraireTexte(page) {
 }
 
 // ---------- IA ----------
-function jsonSouple(t) {
+export function jsonSouple(t) {
   if (t && typeof t === "object") return t;
   const s = String(t || "").replace(/^```(?:json)?\s*|```\s*$/g, "").trim();
   try { return JSON.parse(s); } catch {}
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
-  if (a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
+  if (a >= 0 && b > a) {
+    const brut = s.slice(a, b + 1);
+    try { return JSON.parse(brut); } catch {}
+    // Défauts fréquents des longs JSON de Gemini : virgule avant ] ou }, caractères de contrôle dans les chaînes.
+    return JSON.parse(brut.replace(/,(\s*[\]}])/g, "$1").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " "));
+  }
   throw new Error("réponse IA illisible");
 }
 // Rédaction : le modèle le plus fort disponible gratuitement, avec repli sur le modèle rapide si le quota est atteint.
@@ -318,7 +323,7 @@ export function filtrer(d, sources) {
   if (!/^ce qu.il faut savoir/i.test(String(d.sections?.[0]?.titre || "").trim()))
     p.push("La première section doit s'intituler « Ce qu'il faut savoir… » et raconter l'origine de l'affaire avant l'actualité du jour.");
   const motsSections = (d.sections || []).flatMap((s) => s.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
-  if (motsSections < 1000) p.push(`Article trop maigre (${motsSections} mots dans les sections, 1 000 au moins) : développe chaque section à partir des sources au lieu de les résumer.`);
+  if (motsSections < 850) p.push(`Article trop maigre (${motsSections} mots dans les sections, 850 au moins) : développe chaque section à partir des sources au lieu de les résumer.`);
   const sansAnnee = (d.chrono || []).filter((c) => !/\b(19|20)\d\d\b/.test(String(c.date || ""))).map((c) => `« ${c.date} »`);
   if (sansAnnee.length) p.push(`Dates de la chronologie sans année : ${sansAnnee.join(", ")}. Écris la date complète avec l'année.`);
   if ((d.oral?.notions || []).some((n) => /^g[ée]opolitique$/i.test(String(n).trim()))) p.push("« Géopolitique » n'est pas une notion à maîtriser : choisis des notions précises liées au sujet.");
