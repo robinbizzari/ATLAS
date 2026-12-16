@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { filtrer, extraireTexte, domaineAutorise } from "../src/pipeline.js";
 const sources = [{ texte: "Le détroit d'Ormuz voit passer environ 20 millions de barils par jour, selon l'Agence internationale de l'énergie. Le ministre a déclaré : « nous ne céderons pas »." }, { texte: "Le Qatar mène une médiation entre les deux pays depuis le mois de juillet." }];
 const ok = { titre: "Ormuz", question: "Pourquoi ?", resume: "Un détroit clé [1].", retenir: ["a [1]", "b [2]", "c [1]"],
-  sections: [{ niveau: 3, titre: "Ce qu'il faut savoir sur Ormuz", paragraphes: ["Environ 20 millions de barils par jour [1]. Le ministre a dit « nous ne céderons pas » [1].", ...Array(90).fill("Le passage maritime reste essentiel pour le commerce de la région [1].")] }, { niveau: 7, titre: "Pourquoi le Qatar arbitre", paragraphes: ["Médiation du Qatar [2]."] }, { titre: "Limites", paragraphes: ["Les sources divergent peu."] }],
+  sections: [{ niveau: 3, titre: "Ce qu'il faut savoir sur Ormuz", paragraphes: ["Environ 20 millions de barils par jour [1]. Le ministre a dit « nous ne céderons pas » [1].", ...Array(90).fill("Le passage maritime reste essentiel pour le commerce de la région [1].")] }, { niveau: 7, titre: "Le blocus continue", paragraphes: ["Le trafic reste perturbé [1]."] }, { niveau: 7, titre: "Pourquoi le Qatar arbitre", paragraphes: ["Médiation du Qatar [2]."] }, { titre: "Limites", paragraphes: ["Les sources divergent peu."] }],
   affirmations: [
     { texte: "20 millions de barils par jour", source: 1, extrait: "environ 20 millions de barils par jour" },
     { texte: "citation", source: 1, extrait: "nous ne céderons pas" },
@@ -132,4 +132,12 @@ console.log("chiffre du jour : OK");
     if (d.oral.plan[0] !== "I") throw new Error("JSON avec virgules finales non réparé");
     console.log("JSON souple : OK");
   }
+}
+// « un millier » vaut 1 000 ; Atlas jamais cité comme source ; Pourquoi après l'actualité
+{
+  const { controler, filtrer } = await import("../src/pipeline.js");
+  if (controler(["Plus de 1 000 prisonniers ont été libérés [1]."], [], [{ texte: "Un millier de prisonniers libérés." }]).some((x) => x.includes("1000"))) throw new Error("« un millier » non reconnu");
+  const p = filtrer({ ...ok, resume: "Une fiche d'information d'Atlas indique un chiffre [1]." }, sources);
+  if (!p.some((x) => x.startsWith("Ne cite jamais Atlas"))) throw new Error("mention d'Atlas non détectée");
+  console.log("ordres de grandeur et Atlas : OK");
 }

@@ -320,6 +320,10 @@ export function filtrer(d, sources) {
   // Structure exigée par la ligne éditoriale
   if (!(d.sections || []).some((s) => /^pourquoi\b/i.test(String(s.titre || "").trim())))
     p.push("Il manque la section dont l'intertitre commence par « Pourquoi » : elle explique les motivations profondes des acteurs, d'après les sources.");
+  const iPourquoi = (d.sections || []).findIndex((s) => /^pourquoi\b/i.test(String(s.titre || "").trim()));
+  if (iPourquoi >= 0 && iPourquoi < 2) p.push("La section « Pourquoi… » vient après le récit de l'actualité (ordre : Ce qu'il faut savoir, l'actualité, Pourquoi, Ce que les sources ne disent pas).");
+  if (/fiches? (de fond |d'information )?d'atlas|selon atlas|d'après atlas|article d'atlas/i.test(tousTextes(d).join(" ")))
+    p.push("Ne cite jamais Atlas ni ses fiches comme source dans le texte : attribue le fait au média d'origine (« selon France 24 ») ou garde la version des autres sources.");
   if (!/^ce qu.il faut savoir/i.test(String(d.sections?.[0]?.titre || "").trim()))
     p.push("La première section doit s'intituler « Ce qu'il faut savoir… » et raconter l'origine de l'affaire avant l'actualité du jour.");
   const motsSections = (d.sections || []).flatMap((s) => s.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
@@ -361,7 +365,12 @@ export function controler(textes, affirmations, sources) {
   // Arrondis admis : « environ 6 500 » pour 6 495 ou « 830 000 » pour 829 600 (écart de 2 % au plus, nombres d'au moins 100).
   const val = (x) => Number(String(x).replace(/\s/g, "").replace(/(\d)\.(?=\d{3}\b)/g, "$1").replace(",", "."));
   const chiffresSources = [...new Set((sources.map((x) => x.texte).join(" ").replace(/,\s+/g, " ; ").match(/\d[\d\s  .,]*\d|\d/g) || []).map((x) => val(x.replace(/[\s  ]/g, ""))).filter((x) => x >= 100))];
-  const arrondi = (n) => { const x = val(n); return x >= 100 && chiffresSources.some((y) => Math.abs(x - y) / y <= 0.02); };
+  // Ordres de grandeur écrits en lettres dans les sources (« un millier », « une soixantaine »…)
+  const LETTRES = { dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30, quarantaine: 40, cinquantaine: 50, soixantaine: 60, centaine: 100, millier: 1000, milliers: 1000, million: 1e6, millions: 1e6 };
+  const enLettres = norm(sources.map((x) => x.texte).join(" ")).match(/\b(dizaine|douzaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine|milliers?|millions?)\b/g) || [];
+  for (const w of new Set(enLettres)) chiffresSources.push(LETTRES[w]);
+  const LETTRES_VALEURS = new Set(Object.values(LETTRES));
+  const arrondi = (n) => { const x = val(n); return (x >= 100 || LETTRES_VALEURS.has(x)) && chiffresSources.some((y) => Math.abs(x - y) / y <= 0.02); };
   for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n) && !arrondi(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
