@@ -243,6 +243,8 @@ Sois sévère : 8 signifie « digne d'un bon journal ». Réponds en JSON : {"no
 ARTICLE (JSON) :
 ${JSON.stringify({ titre: d.titre, question: d.question, resume: d.resume, sections: d.sections, oral: d.oral })}`;
 export const promptCorrection = (dossier, problemes, sources) => `Tu as rédigé ce dossier pour Atlas, mais la vérification a relevé des problèmes. Corrige-les en supprimant, en reformulant ou, si un problème le demande (section manquante, contexte absent), en AJOUTANT le passage ou la section nécessaire à partir des sources, en respectant les mêmes règles (uniquement les sources, références [n], affirmations avec extraits copiés mot pour mot, pas de ligne de front, ton neutre). Si un fait ne peut pas être sourcé, supprime-le.
+IMPÉRATIF : ne raccourcis jamais l'article. Recopie tels quels, mot pour mot, tous les paragraphes que les problèmes ne concernent pas ; ne touche qu'aux passages visés. L'article corrigé doit être au moins aussi long que l'original.
+
 PROBLÈMES :
 ${problemes.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
@@ -283,6 +285,19 @@ export function reparer(d, sources) {
   if (!d || typeof d !== "object") return d;
   const eclater = (x) => typeof x === "string" ? x.replace(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]/g, (m, l) => l.split(/\s*[,;]\s*/).map((n) => `[${n}]`).join("")) : Array.isArray(x) ? x.map(eclater) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, eclater(v)])) : x;
   d = eclater(d);
+  // Structure réparée sans appel à Gemini (chaque correction raccourcissait l'article) :
+  // « Pourquoi » déplacé après l'actualité, première section renommée « Ce qu'il faut savoir : … ».
+  if (Array.isArray(d.sections) && d.sections.length >= 3) {
+    const finale = (s) => /ne (disent|précisent) pas/i.test(String(s?.titre || ""));
+    const i = d.sections.findIndex((s) => /^pourquoi\b/i.test(String(s?.titre || "").trim()));
+    if (i >= 0 && i < 2) {
+      const [pq] = d.sections.splice(i, 1);
+      const fin = d.sections.findIndex(finale);
+      d.sections.splice(fin >= 0 ? fin : d.sections.length, 0, pq);
+    }
+    const t0 = String(d.sections[0]?.titre || "").trim();
+    if (d.sections[0] && !/^ce qu.il faut savoir/i.test(t0) && !/^pourquoi\b/i.test(t0)) d.sections[0].titre = `Ce qu'il faut savoir : ${t0.charAt(0).toLowerCase()}${t0.slice(1)}`;
+  }
   if (Array.isArray(d.oral?.notions)) d.oral.notions = d.oral.notions.filter((n) => !/^g[ée]opolitique$/i.test(String(n).trim()));
   const mots = (t) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   for (const a of d.affirmations || []) {
@@ -328,7 +343,7 @@ export function filtrer(d, sources) {
     p.push("La première section doit s'intituler « Ce qu'il faut savoir… » et raconter l'origine de l'affaire avant l'actualité du jour.");
   const motsSections = (d.sections || []).flatMap((s) => s.paragraphes || []).join(" ").split(/\s+/).filter(Boolean).length;
   if (motsSections < 850) p.push(`Article trop maigre (${motsSections} mots dans les sections, 850 au moins) : développe chaque section à partir des sources au lieu de les résumer.`);
-  const sansAnnee = (d.chrono || []).filter((c) => !/\b(19|20)\d\d\b/.test(String(c.date || ""))).map((c) => `« ${c.date} »`);
+  const sansAnnee = (d.chrono || []).filter((c) => !/\b\d{3,4}\b/.test(String(c.date || ""))).map((c) => `« ${c.date} »`);
   if (sansAnnee.length) p.push(`Dates de la chronologie sans année : ${sansAnnee.join(", ")}. Écris la date complète avec l'année.`);
   if ((d.oral?.notions || []).some((n) => /^g[ée]opolitique$/i.test(String(n).trim()))) p.push("« Géopolitique » n'est pas une notion à maîtriser : choisis des notions précises liées au sujet.");
   if (/sources? orient[ée]es?/i.test(tousTextes(d).join(" "))) p.push("Ne mentionne jamais l'étiquette interne « source orientée » dans l'article : attribue simplement (« selon Libération »).");
@@ -371,7 +386,7 @@ export function controler(textes, affirmations, sources) {
   for (const w of new Set(enLettres)) chiffresSources.push(LETTRES[w]);
   const LETTRES_VALEURS = new Set(Object.values(LETTRES));
   const arrondi = (n) => { const x = val(n); return (x >= 100 || LETTRES_VALEURS.has(x)) && chiffresSources.some((y) => Math.abs(x - y) / y <= 0.02); };
-  for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n) && !arrondi(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
+  for (const n of nombres) if (!preuves.includes(n) && !brut.includes(n) && !brut.includes(n.replace(",", ".")) && !arrondi(n)) p.push(`Le nombre « ${n} » ne figure dans aucune source.`);
   // Tics d'écriture automatique : refusés, la correction les reformule.
   const tics = tout.match(/dans un contexte de|il convient de (noter|souligner)|il est (important|essentiel) de (noter|souligner)|force est de constater|en d[ée]finitive|\ben somme\b|joue un r[ôo]le (crucial|cl[ée])|\benjeu majeur\b|\bcrucial(e|es|aux)?\b|les sources (d'information )?disponibles pr[ée]sentent une concordance/gi);
   // Texte abîmé par le modèle (« d me stabilisation », « il s me s'agissait »)
@@ -387,7 +402,7 @@ export function controler(textes, affirmations, sources) {
   const jugements = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(à juste titre|heureusement|malheureusement|h[ée]las|scandaleu(x|se|sement)|honteu(x|se|sement)|inadmissible)(?!\p{L})/giu);
   if (jugements) p.push(`Jugement de valeur de l'auteur à supprimer (Atlas expose, il ne juge pas) : ${[...new Set(jugements.map((x) => x.toLowerCase()))].join(", ")}.`);
   if (tics) p.push(`Formules creuses à reformuler en langage simple : ${[...new Set(tics.map((x) => x.toLowerCase()))].join(", ")}.`);
-  for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1])))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
+  for (const m of tout.matchAll(/«\s*([^»]{12,})\s*»/g)) if (!sourcesN.some((t) => t.includes(norm(m[1].replace(/^[\s\u00a0\u202f]+|[\s\u00a0\u202f]+$/g, "")).trim()))) p.push(`Citation non retrouvée dans les sources : « ${m[1].slice(0, 80)} ».`);
   return p;
 }
 

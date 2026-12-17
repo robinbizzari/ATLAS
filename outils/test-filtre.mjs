@@ -141,3 +141,14 @@ console.log("chiffre du jour : OK");
   if (!p.some((x) => x.startsWith("Ne cite jamais Atlas"))) throw new Error("mention d'Atlas non détectée");
   console.log("ordres de grandeur et Atlas : OK");
 }
+// Structure réparée automatiquement, années anciennes, décimales anglaises, citations avec espace insécable
+{
+  const { reparer, controler } = await import("../src/pipeline.js");
+  const d = reparer({ sections: [{ titre: "Pourquoi Alger insiste" }, { titre: "Les essais du Sahara" }, { titre: "Le procès" }, { titre: "Ce que les sources ne disent pas" }] }, []);
+  const t = d.sections.map((s) => s.titre);
+  if (!/^Ce qu'il faut savoir/.test(t[0]) || t[2] !== "Pourquoi Alger insiste" || t[3] !== "Ce que les sources ne disent pas") throw new Error("structure non réparée : " + t.join(" | "));
+  const src = [{ texte: "GDP fell 1.3% while he said « ne demande pas un centime » in 1830." }];
+  const p = controler(["Le PIB a reculé de 1,3 % [1]. Il dit « ne demande pas un centime\u202f» [1]."], [], src);
+  if (p.some((x) => x.includes("1,3") || x.startsWith("Citation"))) throw new Error("décimale ou citation refusée à tort : " + p.join(" / "));
+  console.log("structure et formats : OK");
+}
