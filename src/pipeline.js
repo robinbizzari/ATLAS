@@ -152,6 +152,7 @@ Règles :
 - Interdit : sport, faits divers, people, culture, insolite, météo, politique intérieure française.
 - Des sujets bien distincts (régions ou thèmes différents).
 - Pour chaque sujet, inclus si possible un article d'un média du pays ou de la région concernés (par exemple Jeune Afrique ou Africanews pour l'Afrique, The Kyiv Independent pour l'Ukraine), pour faire entendre leur point de vue.
+- Pas de sujet fourre-tout : refuse les intitulés du type « Géopolitique de X : entre A, B et C » ou qui assemblent plusieurs affaires. Choisis l'événement le plus important et fais-en le sujet.
 - UN sujet = UN événement ou UNE question. Ne fusionne jamais deux affaires différentes dans un même sujet, même si elles concernent les mêmes pays.
 - Donne en priorité les articles les plus riches et les plus variés (médias différents, pays différents, au moins une analyse de fond si elle existe).
 - ROTATION : un même sujet (même guerre, même crise, même pays principal) ne peut pas être traité plus de deux fois en sept jours. Articles publiés ces sept derniers jours :

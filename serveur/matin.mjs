@@ -115,6 +115,8 @@ const completer = (nouveau, ancien) => {
   for (const [k, v] of Object.entries(ancien || {})) {
     const n = nouveau[k];
     if (n === undefined || n === null || n === "" || (Array.isArray(n) && !n.length && Array.isArray(v) && v.length)) nouveau[k] = v;
+    // Affirmations vérifiables perdues en route (cause fréquente de « trop peu d'affirmations ») : on garde la liste précédente, plus complète.
+    else if (k === "affirmations" && Array.isArray(n) && Array.isArray(v) && n.length < 4 && v.length > n.length) nouveau[k] = v;
   }
   return nouveau;
 };
