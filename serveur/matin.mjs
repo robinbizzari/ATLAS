@@ -151,7 +151,7 @@ async function traiter(sujet) {
     const sensible = FILS_SENSIBLES.includes(sujet.fil) || !!sujet.lien || /guerre|élection|scrutin|présidentielle|législatives|référendum/i.test(d.titre + " " + d.resume);
     const graves = [...v.verdicts.filter((x) => x.soutenue === false).map((x) => `Affirmation ${x.n} non soutenue : ${x.raison || ""}`),
       // « Ligne de front » : c'est le filtre automatique qui en décide (mots précis) ; la vérificatrice confond avec toute mention de combats.
-      ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "") && !/lignes? de front|contr[ôo]le territorial|vie priv[ée]e/i.test(x.description || "")).map((x) => x.description)];
+      ...(v.problemes || []).filter((x) => /bloq/i.test(x.gravite || "") && !/lignes? de front|contr[ôo]le territorial|vie priv[ée]e/i.test(x.description || "") && !/(ne constitue|n.est) pas une erreur|pas (une erreur|un probl[èe]me) (factuelle |majeur)|les sources ne (fournissent|mentionnent) pas non plus/i.test(x.description || "")).map((x) => x.description)];
     const mineurs = (v.problemes || []).filter((x) => !/bloq/i.test(x.gravite || "")).map((x) => x.description);
     // Sujet sensible : les réserves mineures déclenchent aussi une correction, mais seules les erreurs réelles empêchent la publication.
     // Les réserves mineures de la vérificatrice (souvent « pourrait être… mais ne semble pas ») ne déclenchent plus de correction : seules les erreurs réelles en coûtent une.
@@ -215,7 +215,7 @@ try {
     const deja = recents.filter((r) => r.date >= semaine && memeSujet(x, r)).length;
     if (x.sujet && (medias < 4 || deja >= 2)) note(`Écarté : « ${x.sujet} » (${medias < 4 ? `${medias} média(s) seulement` : `déjà traité ${deja} fois cette semaine`}).`);
     return x.sujet && medias >= 4 && deja < 2;
-  }).sort((a, b) => recents.filter((r) => r.date >= semaine && memeSujet(a, r)).length - recents.filter((r) => r.date >= semaine && memeSujet(b, r)).length).slice(0, 6); // sujets neufs d'abord
+  }).sort((a, b) => recents.filter((r) => r.date >= semaine && memeSujet(a, r)).length - recents.filter((r) => r.date >= semaine && memeSujet(b, r)).length).slice(0, 8); // sujets neufs d'abord
   await note(`${sujets.length} sujet(s) : ${sujets.map((x) => `« ${x.sujet} »`).join(", ")}.`);
   const traites = [];
   for (const sujet of sujets) {

@@ -145,7 +145,7 @@ export const promptChoix = (articles, recents) => `Tu es rédacteur en chef d'At
 Voici des articles des dernières 48 heures (id, média, titre, résumé) :
 ${articles.map((a, i) => `${i + 1}. [${a.media}${a.analyse ? ", analyse de fond" : ""}] ${a.titre} — ${a.resume}`).join("\n")}
 
-Propose jusqu'à SIX sujets candidats pour les articles approfondis du jour, du plus important au moins important (les trois meilleurs qui passeront les contrôles seront publiés).
+Propose jusqu'à HUIT sujets candidats pour les articles approfondis du jour, du plus important au moins important (les trois meilleurs qui passeront les contrôles seront publiés).
 Règles :
 - Chaque sujet est traité par au moins QUATRE médias d'actualité différents : donne 5 à 10 identifiants d'articles d'au moins quatre médias. Un sujet couvert par moins de quatre médias n'est pas assez documenté : ne le propose pas. Ajoute aussi les analyses de fond (Diploweb, IRIS) qui éclairent vraiment le sujet, s'il y en a.
 - Importance internationale et intérêt pédagogique (programmes d'histoire-géographie et de HGGSP, culture géopolitique).
@@ -394,7 +394,7 @@ export function controler(textes, affirmations, sources) {
   const abimes = tout.match(/(?<!\p{L})(d|s|l|n|j|c|qu|à) me (?=\p{L})/giu);
   if (abimes) p.push(`Texte abîmé à réécrire (mots manquants autour de « me ») : ${abimes.length} endroit(s).`);
   // Mots anglais restés dans la traduction (« a declared », « historically »…)
-  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|insisted|coverage|warned|claimed|added|political|policy|government|between|against|during|would|should|could|without|whether|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
+  const anglais = tout.replace(/«[^»]*»|"[^"]*"/g, "").match(/(?<!\p{L})(declared|said|stated|historically|however|insisted|coverage|strictly|currently|already|really|warned|claimed|added|political|policy|government|between|against|during|would|should|could|without|whether|which|whose|and|has been|have been|according to|meanwhile|although|announced|reportedly)(?!\p{L})/giu);
   if (anglais) p.push(`Mots anglais à traduire : ${[...new Set(anglais.map((x) => x.toLowerCase()))].join(", ")}.`);
   // Lisibilité : phrases trop longues
   const phrases = textes.join(" ").replace(/\[\d+\]/g, "").split(/(?<=[.!?])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length).filter((n) => n > 3);
